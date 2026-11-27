@@ -57,10 +57,12 @@ export default function Summary() {
   const pollTimer = useRef(null);
   const pollStart = useRef(null);
 
-  const totalPrice = items.reduce(
-    (sum, item) => sum + Number(item.price) * (item.quantity || 1),
+  // Sum in cents (same as the backend) so the totals always agree.
+  const totalCents = items.reduce(
+    (sum, item) => sum + Math.round(Number(item.price) * 100) * (item.quantity || 1),
     0
   );
+  const totalPrice = totalCents / 100;
 
   // Clean up polling on unmount
   useEffect(() => {
@@ -162,7 +164,8 @@ export default function Summary() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: normalised,
-          amount: Math.ceil(totalPrice),   // M-Pesa requires whole KES
+          // Only used by the backend to detect price changes; it charges its own total.
+          amount: Math.ceil(totalCents / 100),
           userId,
           items: items.map((item) => ({
             id: item.id,
