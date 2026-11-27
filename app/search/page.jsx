@@ -68,8 +68,12 @@ async function searchProducts(query) {
   }
 }
 
+/**
+ * @param {Object} props
+ * @param {Promise<{ query?: string }>} props.searchParams Query parameters (a Promise in Next.js 15)
+ */
 export default async function SearchPage({ searchParams }) {
-  const query = searchParams.query || "";
+  const { query = "" } = (await searchParams) ?? {};
   const products = await searchProducts(query);
 
   return (

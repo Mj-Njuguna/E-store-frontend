@@ -19,24 +19,24 @@ export const revalidate = 60;
 /**
  * Category page component
  * @param {Object} props Component props
- * @param {Object} props.params URL parameters
- * @param {string} props.params.categoryId Category ID from URL
- * @param {Object} props.searchParams Query parameters
- * @param {string} [props.searchParams.colorId] Filter by color ID
- * @param {string} [props.searchParams.sizeId] Filter by size ID
+ * @param {Promise<{ categoryId: string }>} props.params URL parameters (a Promise in Next.js 15)
+ * @param {Promise<{ colorId?: string, sizeId?: string }>} props.searchParams Query parameters (a Promise in Next.js 15)
  */
-export default async function CategoryPage({ 
-  params, 
-  searchParams = {}
+export default async function CategoryPage({
+  params,
+  searchParams
 }) {
-  const products = await getProducts({ 
-    categoryId: params.categoryId,
-    colorId: searchParams?.colorId,
-    sizeId: searchParams?.sizeId,
+  const { categoryId } = await params;
+  const { colorId, sizeId } = (await searchParams) ?? {};
+
+  const products = await getProducts({
+    categoryId,
+    colorId,
+    sizeId,
   });
   const sizes = await getSizes();
   const colors = await getColors();
-  const category = await getCategory(params.categoryId);
+  const category = await getCategory(categoryId);
 
   return (
     <div className="bg-white">

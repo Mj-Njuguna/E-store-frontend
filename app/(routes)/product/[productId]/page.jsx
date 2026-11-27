@@ -13,13 +13,13 @@ export const revalidate = 30;
 /**
  * Product page component
  * @param {Object} props Component props
- * @param {Object} props.params URL parameters
- * @param {string} props.params.productId Product ID from URL
+ * @param {Promise<{ productId: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
-export default async function ProductPage({ 
+export default async function ProductPage({
   params
 }) {
-  const product = await getProduct(params.productId);
+  const { productId } = await params;
+  const product = await getProduct(productId);
   const suggestedProducts = await getProducts({ 
     categoryId: product?.category?.id
   });
