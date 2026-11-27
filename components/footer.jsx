@@ -1,19 +1,20 @@
 import Link from "next/link";
 
+import BrandMark from "@/components/brand-mark";
 import Container from "@/components/ui/container";
 import getCategories from "@/actions/get-categories";
 
 /**
  * Site footer: brands, how payment works, credit.
  */
-const Footer = async () => {
+const Footer = async ({ store }) => {
   const categories = await getCategories();
 
   return (
     <footer className="mt-24 border-t border-ink bg-ink text-paper">
       <Container className="grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="width-extra text-display-md font-black">E-Shop</p>
+          <BrandMark store={store} inverted className="text-display-md" />
           <p className="mt-4 max-w-sm text-paper/70">
             Sneakers listed by EU size. Pay with M-Pesa: you confirm the payment on your phone with your PIN.
           </p>

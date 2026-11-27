@@ -1,0 +1,41 @@
+/**
+ * Store-wide settings the admin controls: branding, home page, catalog, announcement.
+ * Falls back to defaults if the backend is unreachable or predates /storefront.
+ */
+const URL = `${process.env.NEXT_PUBLIC_API_URL}/storefront`;
+
+export const DEFAULT_STOREFRONT = {
+  name: "E-Shop",
+  logoUrl: "",
+  faviconUrl: "",
+  hero: { title: "", text: "" },
+  sections: ["size", "brands", "pay"],
+  catalog: { defaultSort: "featured", pageSize: 12, showSoldOut: false },
+  announcement: { enabled: false, text: "", link: "" },
+};
+
+export const HERO_DEFAULTS = {
+  title: "Sneakers in your size.",
+  text: "Every pair here is one size, one colour. Tap your EU size and the pairs that fit move to the front.",
+};
+
+const getStorefront = async () => {
+  try {
+    const res = await fetch(URL, { next: { revalidate: 60, tags: ["storefront"] } });
+    if (!res.ok) return DEFAULT_STOREFRONT;
+    const data = await res.json();
+    return {
+      ...DEFAULT_STOREFRONT,
+      ...data,
+      name: data.name || DEFAULT_STOREFRONT.name,
+      hero: { ...DEFAULT_STOREFRONT.hero, ...(data.hero ?? {}) },
+      catalog: { ...DEFAULT_STOREFRONT.catalog, ...(data.catalog ?? {}) },
+      announcement: { ...DEFAULT_STOREFRONT.announcement, ...(data.announcement ?? {}) },
+      sections: Array.isArray(data.sections) ? data.sections : DEFAULT_STOREFRONT.sections,
+    };
+  } catch {
+    return DEFAULT_STOREFRONT;
+  }
+};
+
+export default getStorefront;

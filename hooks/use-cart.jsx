@@ -4,16 +4,22 @@ import { persist } from "zustand/middleware";
 
 import useCartDrawer from "@/hooks/use-cart-drawer";
 
+/**
+ * Storage key suffix: the signed-in user's id (set by AuthCheck) or "anonymous".
+ * Must not go through useCart.getState(): the persisted bag is read while the
+ * store is still being created, and touching useCart there throws, which
+ * silently dropped the saved bag on every page load.
+ */
+const userKey = () => {
+  const userId = typeof window !== "undefined" ? localStorage.getItem("userId") : null;
+  return userId || "anonymous";
+};
+
 const useCart = create(
   persist(
     (set, get) => ({
       items: [],
-      getUserKey: () => {
-        // Get the user ID from localStorage (set during sign-in)
-        const userId =
-          typeof window !== "undefined" ? localStorage.getItem("userId") : null;
-        return userId || "anonymous";
-      },
+      getUserKey: userKey,
       setItems: (items) => {
         set({ items });
       },
@@ -90,16 +96,16 @@ const useCart = create(
       // Use user ID in storage key to separate cart data by user
       getStorage: () => ({
         setItem: (name, value) => {
-          const userKey = `${name}-${useCart.getState().getUserKey()}`;
-          return localStorage.setItem(userKey, value);
+          const key = `${name}-${userKey()}`;
+          return localStorage.setItem(key, value);
         },
         getItem: (name) => {
-          const userKey = `${name}-${useCart.getState().getUserKey()}`;
-          return localStorage.getItem(userKey);
+          const key = `${name}-${userKey()}`;
+          return localStorage.getItem(key);
         },
         removeItem: (name) => {
-          const userKey = `${name}-${useCart.getState().getUserKey()}`;
-          return localStorage.removeItem(userKey);
+          const key = `${name}-${userKey()}`;
+          return localStorage.removeItem(key);
         },
       }),
     }

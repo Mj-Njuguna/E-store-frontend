@@ -1,0 +1,426 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Clock, Search, X } from "lucide-react";
+import PropTypes from "prop-types";
+
+import { euSize, formatKES } from "@/lib/format";
+import { searchRank } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
+
+const API = process.env.NEXT_PUBLIC_API_URL;
+const RECENT_KEY = "recent-searches";
+const MAX_RECENT = 5;
+const DEBOUNCE_MS = 180;
+
+const readRecent = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(value) ? value.slice(0, MAX_RECENT) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeRecent = (list) => {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT)));
+  } catch {
+    /* storage unavailable */
+  }
+};
+
+/** Ranked product suggestions; falls back to client-side ranking on older backends. */
+async function fetchSuggestions(query, signal) {
+  const res = await fetch(
+    `${API}/products/search?query=${encodeURIComponent(query)}&limit=6`,
+    { signal }
+  );
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data)) return data;
+  }
+  if (res.status !== 404) return [];
+  const all = await fetch(`${API}/products`, { signal });
+  if (!all.ok) return [];
+  const products = await all.json();
+  return products
+    .map((p) => ({ p, rank: searchRank(p, query) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, 6)
+    .map(({ p }) => p);
+}
+
+/**
+ * Store search as an ARIA combobox: recent searches, brands and popular pairs
+ * before typing; matching brands and pairs while typing; full keyboard support.
+ */
+const SearchBox = ({ categories, variant = "bar", autoFocus = false, onNavigate, initialQuery = "" }) => {
+  const router = useRouter();
+  const listboxId = useId();
+  const inputRef = useRef(null);
+  const rootRef = useRef(null);
+  const abortRef = useRef(null);
+  const debounceRef = useRef(null);
+  const popularLoaded = useRef(false);
+
+  const [query, setQuery] = useState(initialQuery);
+  const [open, setOpen] = useState(variant === "overlay");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [recent, setRecent] = useState([]);
+  const [popular, setPopular] = useState([]);
+
+  const trimmed = query.trim();
+
+  useEffect(() => setRecent(readRecent()), []);
+
+  // On the results page, show the current search in the box.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname === "/search") {
+      const params = new URLSearchParams(window.location.search);
+      setQuery(params.get("q") || params.get("query") || "");
+    }
+  }, [pathname]);
+
+  // Close when clicking outside (bar variant)
+  useEffect(() => {
+    if (variant !== "bar") return undefined;
+    const onDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [variant]);
+
+  const loadPopular = useCallback(async () => {
+    if (popularLoaded.current) return;
+    popularLoaded.current = true;
+    try {
+      const res = await fetch(`${API}/catalog?sort=featured&limit=4`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.items)) return setPopular(data.items);
+      }
+      const all = await fetch(`${API}/products`);
+      if (all.ok) setPopular((await all.json()).filter((p) => p.isFeatured).slice(0, 4));
+    } catch {
+      /* popular pairs are optional */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) loadPopular();
+  }, [open, loadPopular]);
+
+  // Debounced, cancellable suggestions
+  useEffect(() => {
+    clearTimeout(debounceRef.current);
+    abortRef.current?.abort();
+    if (trimmed.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return undefined;
+    }
+    setLoading(true);
+    debounceRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      try {
+        setResults(await fetchSuggestions(trimmed, controller.signal));
+      } catch (error) {
+        if (error.name !== "AbortError") setResults([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(debounceRef.current);
+  }, [trimmed]);
+
+  // Flat option list drives both rendering and keyboard navigation.
+  const options = useMemo(() => {
+    if (trimmed.length < 2) {
+      return [
+        ...recent.map((term) => ({ type: "recent", key: `r-${term}`, term })),
+        ...categories.map((c) => ({ type: "brand", key: `b-${c.id}`, category: c })),
+        ...popular.map((p) => ({ type: "product", key: `p-${p.id}`, product: p })),
+      ];
+    }
+    const keywords = trimmed.toLowerCase().split(/\s+/);
+    const brands = categories.filter((c) =>
+      keywords.some((kw) => c.name.toLowerCase().includes(kw))
+    );
+    return [
+      ...brands.map((c) => ({ type: "brand", key: `b-${c.id}`, category: c })),
+      ...results.map((p) => ({ type: "product", key: `p-${p.id}`, product: p })),
+      { type: "all", key: "all" },
+    ];
+  }, [trimmed, recent, categories, popular, results]);
+
+  useEffect(() => setActiveIndex(-1), [trimmed]);
+
+  const remember = (term) => {
+    const next = [term, ...recent.filter((t) => t.toLowerCase() !== term.toLowerCase())].slice(0, MAX_RECENT);
+    setRecent(next);
+    writeRecent(next);
+  };
+
+  const go = (href) => {
+    setOpen(variant === "overlay");
+    inputRef.current?.blur();
+    router.push(href);
+    onNavigate?.();
+  };
+
+  const submit = (term = trimmed) => {
+    if (!term) return;
+    remember(term);
+    go(`/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const choose = (option) => {
+    if (!option) return submit();
+    if (option.type === "recent") {
+      setQuery(option.term);
+      return submit(option.term);
+    }
+    if (option.type === "brand") return go(`/category/${option.category.id}`);
+    if (option.type === "product") return go(`/product/${option.product.id}`);
+    return submit();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      setActiveIndex((i) => (options.length ? (i + 1) % options.length : -1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => (options.length ? (i <= 0 ? options.length - 1 : i - 1) : -1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      choose(activeIndex >= 0 ? options[activeIndex] : null);
+    } else if (e.key === "Escape") {
+      if (variant === "overlay") onNavigate?.();
+      setOpen(false);
+      inputRef.current?.blur();
+    }
+  };
+
+  const clearRecent = () => {
+    setRecent([]);
+    writeRecent([]);
+  };
+
+  const optionId = (index) => `${listboxId}-opt-${index}`;
+  const showPanel = open && options.length > 0;
+
+  // Render helpers keep a running index so ids match `options`.
+  let index = -1;
+  const optionProps = (option) => {
+    index += 1;
+    const i = index;
+    return {
+      id: optionId(i),
+      role: "option",
+      "aria-selected": activeIndex === i,
+      onMouseDown: (e) => e.preventDefault(),
+      onMouseEnter: () => setActiveIndex(i),
+      onClick: () => choose(option),
+      className: cn(
+        "flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left",
+        activeIndex === i ? "bg-concrete" : "hover:bg-concrete"
+      ),
+    };
+  };
+
+  const recentOptions = options.filter((o) => o.type === "recent");
+  const brandOptions = options.filter((o) => o.type === "brand");
+  const productOptions = options.filter((o) => o.type === "product");
+  const allOption = options.find((o) => o.type === "all");
+
+  return (
+    <div ref={rootRef} className="relative w-full">
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          choose(activeIndex >= 0 ? options[activeIndex] : null);
+        }}
+        className={cn(
+          "flex items-center border border-ink bg-paper",
+          variant === "overlay" ? "h-14" : "h-11"
+        )}
+      >
+        <Search className="ml-3 h-4 w-4 shrink-0 text-graphite" aria-hidden="true" />
+        <label htmlFor={`${listboxId}-input`} className="sr-only">Search sneakers</label>
+        <input
+          ref={inputRef}
+          id={`${listboxId}-input`}
+          type="search"
+          role="combobox"
+          aria-expanded={showPanel}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+          autoComplete="off"
+          autoFocus={autoFocus}
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          placeholder="Search brands, models, colours"
+          className={cn(
+            "min-w-0 flex-1 bg-transparent px-3 placeholder:text-graphite focus:outline-none [&::-webkit-search-cancel-button]:hidden",
+            variant === "overlay" ? "text-lg" : "text-[0.9375rem]"
+          )}
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear search"
+            className="flex h-full w-10 items-center justify-center text-graphite hover:text-ink"
+          >
+            <X size={16} />
+          </button>
+        )}
+        <button
+          type="submit"
+          className="h-full border-l border-ink bg-ink px-4 text-sm font-bold text-paper hover:bg-box hover:text-ink"
+        >
+          Search
+        </button>
+      </form>
+
+      {showPanel && (
+        <div
+          className={cn(
+            "z-50 border-ink bg-paper",
+            variant === "bar"
+              ? "absolute left-0 right-0 top-full mt-1 max-h-[70vh] overflow-y-auto border"
+              : "mt-3 border-t"
+          )}
+        >
+          <ul id={listboxId} role="listbox" aria-label="Search suggestions" className="py-2">
+            {recentOptions.length > 0 && (
+              <li role="presentation">
+                <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                  <span className="text-sm font-bold">Recent searches</span>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearRecent} className="text-sm text-graphite underline-offset-4 hover:underline">
+                    Clear
+                  </button>
+                </div>
+                <ul role="group">
+                  {recentOptions.map((option) => (
+                    <li key={option.key} {...optionProps(option)}>
+                      <Clock size={15} className="text-graphite" aria-hidden="true" />
+                      <span>{option.term}</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )}
+
+            {brandOptions.length > 0 && (
+              <li role="presentation">
+                <div className="px-3 pb-1 pt-2 text-sm font-bold">Brands</div>
+                <ul role="group" className={cn(trimmed.length < 2 && "flex flex-wrap gap-2 px-3 pb-2")}>
+                  {brandOptions.map((option) => {
+                    const props = optionProps(option);
+                    return trimmed.length < 2 ? (
+                      <li
+                        key={option.key}
+                        {...props}
+                        className={cn(
+                          "cursor-pointer rounded-full border border-ink px-4 py-1.5 text-sm font-semibold capitalize",
+                          props["aria-selected"] ? "bg-ink text-paper" : "hover:bg-concrete"
+                        )}
+                      >
+                        {option.category.name}
+                      </li>
+                    ) : (
+                      <li key={option.key} {...props}>
+                        <span className="font-semibold capitalize">{option.category.name}</span>
+                        <span className="text-sm text-graphite">All pairs</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            )}
+
+            {productOptions.length > 0 && (
+              <li role="presentation">
+                <div className="px-3 pb-1 pt-2 text-sm font-bold">{trimmed.length < 2 ? "Popular pairs" : "Pairs"}</div>
+                <ul role="group">
+                  {productOptions.map((option) => {
+                    const p = option.product;
+                    return (
+                      <li key={option.key} {...optionProps(option)}>
+                        <span className="relative h-12 w-12 shrink-0 border border-ink/20 bg-[#ECEEEE]">
+                          {p.images?.[0]?.url && (
+                            <Image src={p.images[0].url} alt="" fill sizes="48px" className="object-cover" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="product-name block truncate font-semibold">{p.name}</span>
+                          <span className="flex gap-3 text-sm text-graphite">
+                            <span className="capitalize">{p.category?.name}</span>
+                            <span className="tabular">EU {euSize(p.size)}</span>
+                          </span>
+                        </span>
+                        <span className="tabular shrink-0 font-semibold">{formatKES(p.price)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            )}
+
+            {trimmed.length >= 2 && results.length === 0 && !loading && (
+              <li role="presentation" className="px-3 py-3 text-sm text-graphite">
+                No pairs match &ldquo;{trimmed}&rdquo; yet. Try a brand or model, like Jordan or Samba.
+              </li>
+            )}
+            {trimmed.length >= 2 && loading && results.length === 0 && (
+              <li role="presentation" className="px-3 py-3 text-sm text-graphite">Searching…</li>
+            )}
+
+            {allOption && (() => {
+              const props = optionProps(allOption);
+              return (
+                <li {...props} className={cn(props.className, "mt-1 border-t border-ink/15 py-3 font-bold")}>
+                  <Search size={15} aria-hidden="true" />
+                  See all results for &ldquo;{trimmed}&rdquo;
+                </li>
+              );
+            })()}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
+SearchBox.propTypes = {
+  categories: PropTypes.array.isRequired,
+  variant: PropTypes.oneOf(["bar", "overlay"]),
+  autoFocus: PropTypes.bool,
+  onNavigate: PropTypes.func,
+  initialQuery: PropTypes.string,
+};
+
+export default SearchBox;

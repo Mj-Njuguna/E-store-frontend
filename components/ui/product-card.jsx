@@ -8,6 +8,7 @@ import BoxLabel from "@/components/ui/box-label";
 import useCart from "@/hooks/use-cart";
 import useMySize from "@/hooks/use-my-size";
 import { euSize, formatKES } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { ProductPropType } from "@/types";
 
 /**
@@ -18,9 +19,10 @@ const ProductCard = ({ data, priority = false }) => {
   const addItem = useCart((state) => state.addItem);
   const mySize = useMySize((state) => state.size);
   const fitsMe = mySize && euSize(data.size) === mySize;
+  const isSold = Boolean(data.isSold);
 
   return (
-    <article className="group relative flex flex-col border border-ink bg-paper">
+    <article className={cn("group relative flex flex-col border border-ink bg-paper", isSold && "opacity-70")}>
       <div className="relative aspect-square overflow-hidden bg-[#ECEEEE]">
         <Image
           src={data.images?.[0]?.url || "/image.png"}
@@ -28,9 +30,12 @@ const ProductCard = ({ data, priority = false }) => {
           fill
           priority={priority}
           sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw"
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className={cn("object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]", isSold && "grayscale")}
         />
-        {fitsMe && (
+        {isSold && (
+          <span className="absolute inset-x-0 bottom-0 bg-ink py-1.5 text-center text-sm font-bold text-paper">Sold</span>
+        )}
+        {fitsMe && !isSold && (
           <span className="absolute left-0 top-0 bg-box px-2 py-1 text-xs font-bold text-ink">
             Your size
           </span>
@@ -51,14 +56,14 @@ const ProductCard = ({ data, priority = false }) => {
 
       <BoxLabel size={data.size} color={data.color} className="mx-3 mb-3" />
 
-      <button
+      {!isSold && <button
         type="button"
         onClick={() => addItem(data)}
         aria-label={`Add ${data.name} to bag`}
         className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
       >
         <Plus size={18} strokeWidth={2.5} />
-      </button>
+      </button>}
     </article>
   );
 };

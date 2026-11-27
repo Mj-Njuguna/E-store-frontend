@@ -5,8 +5,10 @@ import NavbarServer from "@/components/navbar-server";
 import Footer from "@/components/footer";
 import AuthCheck from "@/components/auth-check";
 import CartDrawer from "@/components/cart-drawer";
+import AnnouncementBar from "@/components/announcement-bar";
 import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
+import getStorefront from "@/actions/get-storefront";
 import "./globals.css";
 
 // Variable Archivo with its width axis: wide for display, normal for reading.
@@ -17,15 +19,21 @@ const archivo = Archivo({
   display: "swap",
 });
 
-export const metadata = {
-  title: {
-    default: "E-Shop | Sneakers in your size, paid with M-Pesa",
-    template: "%s | E-Shop",
-  },
-  description: "Nike and Adidas pairs listed by EU size. Pay with M-Pesa on your phone.",
-};
+export async function generateMetadata() {
+  const store = await getStorefront();
+  return {
+    title: {
+      default: `${store.name} | Sneakers in your size, paid with M-Pesa`,
+      template: `%s | ${store.name}`,
+    },
+    description: "Nike and Adidas pairs listed by EU size. Pay with M-Pesa on your phone.",
+    ...(store.faviconUrl ? { icons: { icon: store.faviconUrl } } : {}),
+  };
+}
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const store = await getStorefront();
+
   return (
     <ClerkProvider>
       <html lang="en" className={archivo.variable}>
@@ -39,12 +47,13 @@ export default function RootLayout({ children }) {
           <ToastProvider />
           <StoreHydrator />
           <AuthCheck />
-          <NavbarServer />
+          <AnnouncementBar announcement={store.announcement} />
+          <NavbarServer store={store} />
           <main id="main" className="flex-1">
             {children}
           </main>
           <CartDrawer />
-          <Footer />
+          <Footer store={store} />
         </body>
       </html>
     </ClerkProvider>

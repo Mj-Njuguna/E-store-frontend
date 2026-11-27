@@ -18,6 +18,8 @@ const Info = ({ data }) => {
   const addItem = useCart((state) => state.addItem);
   const mySize = useMySize((state) => state.size);
   const pairSize = euSize(data.size);
+  // Archived pairs are sold (or withdrawn by the store); they can't be bought.
+  const unavailable = Boolean(data.isArchived || data.isSold);
 
   return (
     <div>
@@ -51,21 +53,30 @@ const Info = ({ data }) => {
         )}
       </div>
 
-      <Button onClick={() => addItem(data)} className="mt-8 hidden w-full sm:flex">
-        Add to bag
-      </Button>
-      <p className="mt-3 hidden text-sm text-graphite sm:block">
-        Pay with M-Pesa at checkout. You confirm the payment on your phone with your PIN.
-      </p>
+      {unavailable ? (
+        <div className="mt-8 border border-ink bg-ink px-5 py-4 text-paper">
+          <p className="font-bold">This pair is no longer available.</p>
+          <p className="mt-1 text-paper/70">It has sold. Similar pairs from this brand are below.</p>
+        </div>
+      ) : (
+        <>
+          <Button onClick={() => addItem(data)} className="mt-8 hidden w-full sm:flex">
+            Add to bag
+          </Button>
+          <p className="mt-3 hidden text-sm text-graphite sm:block">
+            Pay with M-Pesa at checkout. You confirm the payment on your phone with your PIN.
+          </p>
+        </>
+      )}
 
       {/* Mobile: the action stays in reach while scrolling */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink bg-paper px-4 py-3 sm:hidden">
+      {!unavailable && <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink bg-paper px-4 py-3 sm:hidden">
         <div className="min-w-0 flex-1">
           <p className="product-name truncate text-sm font-bold">{data.name}</p>
           <p className="tabular text-sm">{formatKES(data.price)} <span className="ml-2 text-graphite">EU {pairSize}</span></p>
         </div>
         <Button onClick={() => addItem(data)} className="px-5 py-3">Add to bag</Button>
-      </div>
+      </div>}
     </div>
   );
 };
