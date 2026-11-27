@@ -30,8 +30,17 @@ function normalisePhone(raw) {
   return null;
 }
 
-function isValidPhone(raw) {
-  return normalisePhone(raw) !== null;
+/**
+ * Parse a response body that should be JSON but may be plain text or HTML
+ * (e.g. a 404 page or a proxy error). Never throws.
+ */
+async function readBody(res) {
+  const text = await res.text().catch(() => "");
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text && text.length < 200 ? text : "" };
+  }
 }
 
 export default function Summary() {
@@ -80,9 +89,24 @@ export default function Summary() {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/mpesa/status/${checkoutRequestId}`
+        `${process.env.NEXT_PUBLIC_API_URL}/mpesa/status/${checkoutRequestId}`,
+        { cache: "no-store" }
       );
-      const data = await res.json();
+      const data = await readBody(res);
+
+      // The payment request itself is unknown — polling again won't help.
+      if (res.status === 404) {
+        clearTimeout(pollTimer.current);
+        setStep(STEPS.FAILED);
+        setStatusMessage(data.message || "Payment request not found.");
+        return;
+      }
+
+      // Server error — keep polling until timeout.
+      if (!res.ok) {
+        schedulePoll();
+        return;
+      }
 
       if (data.status === "completed") {
         clearTimeout(pollTimer.current);
@@ -147,11 +171,11 @@ export default function Summary() {
         }),
       });
 
-      const data = await res.json();
+      const data = await readBody(res);
 
-      if (!res.ok) {
+      if (!res.ok || !data.checkoutRequestId) {
         setStep(STEPS.FAILED);
-        setStatusMessage(data.message || "Failed to initiate payment.");
+        setStatusMessage(data.message || `Failed to initiate payment (${res.status}).`);
         return;
       }
 
