@@ -3,28 +3,28 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { SignInButton, UserButton } from "@clerk/nextjs";
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import PropTypes from "prop-types";
 
-import MainNav from "@/components/ui/navbar/main-nav";
 import Container from "@/components/ui/container";
 import NavbarActions from "@/components/navbar-actions";
 import SearchSuggestions from "@/components/ui/search-suggestions";
+import { cn } from "@/lib/utils";
 
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 
 const Navbar = ({ userId, categories }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const searchRef = useRef(null);
-  // Fix Bug 4: stable debounce timer ref — never recreated
   const debounceTimer = useRef(null);
 
-  // Fix Bug 6: removed useSearchParams — read from URL directly on mount only
+  // Read the query from the URL on mount only (avoids useSearchParams suspense).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const q = params.get("query");
@@ -61,30 +61,23 @@ const Navbar = ({ userId, categories }) => {
         // endpoint doesn't exist, fall through
       }
 
-      // Fallback: fetch all products and match by splitting query into keywords
+      // Fallback: fetch all products and match every keyword against name or brand
       if (products.length === 0) {
         const allRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`);
         if (allRes.ok) {
           const all = await allRes.json();
           if (Array.isArray(all)) {
-            // Split query into individual keywords so "wool jack" matches "Wool Cashmere Jacket"
             const keywords = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-
-            products = all
-              .filter((p) => {
-                const name = p.name?.toLowerCase() ?? "";
-                const category = p.category?.name?.toLowerCase() ?? "";
-                // Every keyword must appear somewhere in name or category
-                return keywords.every(
-                  (kw) => name.includes(kw) || category.includes(kw)
-                );
-              })
-              .slice(0, 8);
+            products = all.filter((p) => {
+              const name = p.name?.toLowerCase() ?? "";
+              const category = p.category?.name?.toLowerCase() ?? "";
+              return keywords.every((kw) => name.includes(kw) || category.includes(kw));
+            });
           }
         }
       }
 
-      setSuggestions(products.slice(0, 8));
+      setSuggestions(products.slice(0, 6));
     } catch {
       setSuggestions([]);
     } finally {
@@ -95,8 +88,6 @@ const Navbar = ({ userId, categories }) => {
   const handleSearchChange = (e) => {
     const query = e.target.value;
     setSearchQuery(query);
-
-    // Fix Bug 4: clear previous timer, set new one
     clearTimeout(debounceTimer.current);
 
     if (query.length < MIN_QUERY_LENGTH) {
@@ -110,7 +101,6 @@ const Navbar = ({ userId, categories }) => {
   const submitSearch = (query) => {
     const trimmed = query.trim();
     if (!trimmed) return;
-    // Fix Bug 3: clear suggestions AND focused state before navigating
     setSuggestions([]);
     setIsFocused(false);
     clearTimeout(debounceTimer.current);
@@ -118,11 +108,6 @@ const Navbar = ({ userId, categories }) => {
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitSearch(searchQuery);
-    }
-    // Fix Bug 1: Escape closes the dropdown
     if (e.key === "Escape") {
       setIsFocused(false);
       setSuggestions([]);
@@ -134,7 +119,6 @@ const Navbar = ({ userId, categories }) => {
     submitSearch(searchQuery);
   };
 
-  // Fix Bug 2: onSelect receives both name (to sync input) and id (to navigate)
   const handleSuggestionSelect = (name, productId) => {
     setSearchQuery(name);
     setSuggestions([]);
@@ -144,66 +128,93 @@ const Navbar = ({ userId, categories }) => {
   };
 
   return (
-    <div className="border-b bg-white rounded-lg shadow-sm mx-4 mt-4">
+    <header className="sticky top-0 z-30 border-b border-ink bg-concrete/95 backdrop-blur supports-[backdrop-filter]:bg-concrete/80">
       <Container>
-        <div className="relative px-4 sm:px-6 lg:px-8 flex h-16 items-center">
-          <Link href="/" className="ml-4 flex lg:ml-0 gap-x-2">
-            <p className="font-bold text-xl">E-Shop</p>
+        <div className="flex h-16 items-center gap-4 lg:gap-8">
+          <Link href="/" className="width-extra shrink-0 text-xl font-black tracking-tight">
+            E-Shop
           </Link>
-          <div className="ml-auto flex items-center space-x-4 flex-1 justify-end">
-            <div ref={searchRef} className="flex-1 mx-10 max-w-3xl relative">
-              <form onSubmit={onSearch}>
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    onFocus={() => setIsFocused(true)}
-                    onKeyDown={handleKeyDown}
-                    className={`w-full rounded-lg border py-2.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent bg-gray-50 hover:bg-white transition ${
-                      isFocused ? "border-black" : "border-gray-300"
-                    } ${isLoading ? "opacity-70" : ""}`}
-                    placeholder="Search for products..."
-                  />
-                  {isLoading && (
-                    <div className="absolute right-20 top-1/2 transform -translate-y-1/2">
-                      <div className="animate-spin h-4 w-4 border-2 border-black border-t-transparent rounded-full" />
-                    </div>
+
+          <nav aria-label="Brands" className="hidden items-center gap-6 md:flex">
+            {categories.map((category) => {
+              const href = `/category/${category.id}`;
+              const active = pathname === href;
+              return (
+                <Link
+                  key={category.id}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "text-[0.9375rem] font-semibold capitalize underline-offset-[6px] hover:underline",
+                    active ? "underline decoration-2" : "text-graphite hover:text-ink"
                   )}
-                  <button
-                    type="submit"
-                    className="absolute right-0 top-0 h-full px-6 bg-black text-white rounded-r-lg hover:bg-gray-800 transition flex items-center"
-                  >
-                    Search
-                  </button>
-                </div>
-              </form>
-              <SearchSuggestions
-                suggestions={suggestions}
-                isVisible={isFocused}
-                searchQuery={searchQuery}
-                onSelect={handleSuggestionSelect}
+                >
+                  {category.name}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div ref={searchRef} className="relative ml-auto hidden w-full max-w-md sm:block">
+            <form onSubmit={onSearch} role="search">
+              <label htmlFor="site-search" className="sr-only">Search sneakers</label>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite" aria-hidden="true" />
+              <input
+                id="site-search"
+                type="search"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onFocus={() => setIsFocused(true)}
+                onKeyDown={handleKeyDown}
+                autoComplete="off"
+                className={cn(
+                  "h-10 w-full border border-ink bg-paper pl-9 pr-3 text-[0.9375rem] placeholder:text-graphite focus:outline-none focus-visible:outline-box",
+                  isLoading && "bg-paper/70"
+                )}
+                placeholder="Search Jordan, Samba, Gazelle"
               />
-            </div>
-            <NavbarActions />
+            </form>
+            <SearchSuggestions
+              suggestions={suggestions}
+              isVisible={isFocused}
+              searchQuery={searchQuery}
+              isLoading={isLoading}
+              onSelect={handleSuggestionSelect}
+              onSubmit={() => submitSearch(searchQuery)}
+            />
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-3 sm:ml-0">
+            <Link href="/search" className="flex h-10 w-10 items-center justify-center border border-ink bg-paper sm:hidden" aria-label="Search">
+              <Search size={18} />
+            </Link>
             {userId ? (
               <UserButton afterSignOutUrl="/" />
             ) : (
               <SignInButton mode="modal">
-                <button className="rounded-full bg-black px-4 py-2 text-sm text-white transition hover:bg-gray-800">
+                <button type="button" className="h-10 border border-ink bg-paper px-4 text-sm font-bold hover:bg-ink hover:text-paper">
                   Sign in
                 </button>
               </SignInButton>
             )}
+            <NavbarActions />
           </div>
         </div>
-        <div className="border-t">
-          <div className="relative px-4 sm:px-6 lg:px-8 flex h-12 items-center">
-            <MainNav data={categories} />
-          </div>
-        </div>
+
+        {/* Brands scroll horizontally on small screens */}
+        <nav aria-label="Brands" className="-mx-4 flex gap-5 overflow-x-auto border-t border-ink/15 px-4 py-2.5 md:hidden">
+          {categories.map((category) => (
+            <Link
+              key={category.id}
+              href={`/category/${category.id}`}
+              className="shrink-0 text-sm font-semibold capitalize"
+            >
+              {category.name}
+            </Link>
+          ))}
+        </nav>
       </Container>
-    </div>
+    </header>
   );
 };
 

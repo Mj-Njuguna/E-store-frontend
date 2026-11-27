@@ -1,23 +1,42 @@
-import { SearchX } from "lucide-react";
+import Link from "next/link";
+import PropTypes from "prop-types";
+
+import Container from "@/components/ui/container";
 
 /**
- * No results component displayed when search or filtering returns no items
+ * Empty state: says what's missing and what to do next.
  */
-const NoResults = () => {
-  return (
-    <div className="flex flex-col items-center justify-center h-60 space-y-4">
-      <SearchX className="h-12 w-12 text-gray-400" />
-      <div className="text-center">
-        <h3 className="mt-2 text-lg font-semibold text-gray-900">
-          No results found
-        </h3>
-        <p className="mt-1 text-sm text-gray-500">
-          We couldn&apos;t find what you&apos;re looking for. Try searching with different
-          keywords.
-        </p>
-      </div>
+const NoResults = ({
+  title = "No pairs match.",
+  body = "Try another size or colour, or clear the filters.",
+  actionHref = "/",
+  actionLabel = "Shop all pairs",
+  bare = false,
+}) => {
+  const content = (
+    <div className="border border-dashed border-ink px-6 py-14">
+      <p className="width-wide text-display-md font-black">{title}</p>
+      <p className="mt-3 max-w-md text-graphite">{body}</p>
+      {actionHref && (
+        <Link
+          href={actionHref}
+          className="mt-6 inline-flex border border-ink bg-paper px-5 py-3 font-bold hover:bg-ink hover:text-paper"
+        >
+          {actionLabel}
+        </Link>
+      )}
     </div>
   );
+
+  return bare ? content : <Container className="py-16">{content}</Container>;
+};
+
+NoResults.propTypes = {
+  title: PropTypes.string,
+  body: PropTypes.string,
+  actionHref: PropTypes.string,
+  actionLabel: PropTypes.string,
+  bare: PropTypes.bool,
 };
 
 export default NoResults;

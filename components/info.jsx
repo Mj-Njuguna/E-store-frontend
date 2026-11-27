@@ -1,56 +1,77 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
-import PropTypes from "prop-types";
+import Link from "next/link";
+import { Check, AlertTriangle } from "lucide-react";
 
-import Currency from "@/components/ui/currency";
+import BoxLabel from "@/components/ui/box-label";
 import Button from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
+import useMySize from "@/hooks/use-my-size";
+import { euSize, formatKES } from "@/lib/format";
 import { ProductPropType } from "@/types";
 
 /**
- * Product information component
+ * Product details and the add-to-bag action. Checks the pair against the
+ * shopper's saved size, since every listing is a single size.
  */
 const Info = ({ data }) => {
-  const cart = useCart();
+  const addItem = useCart((state) => state.addItem);
+  const mySize = useMySize((state) => state.size);
+  const pairSize = euSize(data.size);
 
-  const onAddToCart = () => {
-    cart.addItem(data);
-  }
-
-  return ( 
+  return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900">{data.name}</h1>
-      <div className="mt-3 flex items-end justify-between">
-        <p className="text-2xl text-gray-900">
-          <Currency value={data?.price} />
-        </p>
+      <p className="font-semibold capitalize text-graphite">{data.category?.name}</p>
+      <h1 className="product-name width-extra mt-2 text-display-md font-black">{data.name}</h1>
+      <p className="width-wide tabular mt-4 text-3xl font-black">{formatKES(data.price)}</p>
+
+      <BoxLabel size={data.size} color={data.color} large className="mt-8" />
+
+      <div className="mt-4 min-h-[1.5rem] text-[0.9375rem]" aria-live="polite">
+        {mySize && mySize === pairSize && (
+          <p className="flex items-center gap-2 font-semibold">
+            <Check size={18} className="text-mpesa" aria-hidden="true" />
+            Fits your size, EU {mySize}.
+          </p>
+        )}
+        {mySize && mySize !== pairSize && (
+          <p className="flex items-start gap-2">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-box" aria-hidden="true" />
+            <span>
+              This pair is EU {pairSize}. Your saved size is EU {mySize}.{" "}
+              <Link href="/" className="font-semibold underline underline-offset-4">See pairs in EU {mySize}</Link>
+            </span>
+          </p>
+        )}
+        {!mySize && (
+          <p className="text-graphite">
+            This listing is one pair in EU {pairSize}.{" "}
+            <Link href="/" className="font-semibold text-ink underline underline-offset-4">Find pairs in your size</Link>
+          </p>
+        )}
       </div>
-      <hr className="my-4" />
-      <div className="flex flex-col gap-y-6">
-        <div className="flex items-center gap-x-4">
-          <h3 className="font-semibold text-black">Size:</h3>
-          <div>
-            {data?.size?.value}
-          </div>
+
+      <Button onClick={() => addItem(data)} className="mt-8 hidden w-full sm:flex">
+        Add to bag
+      </Button>
+      <p className="mt-3 hidden text-sm text-graphite sm:block">
+        Pay with M-Pesa at checkout. You confirm the payment on your phone with your PIN.
+      </p>
+
+      {/* Mobile: the action stays in reach while scrolling */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink bg-paper px-4 py-3 sm:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="product-name truncate text-sm font-bold">{data.name}</p>
+          <p className="tabular text-sm">{formatKES(data.price)} <span className="ml-2 text-graphite">EU {pairSize}</span></p>
         </div>
-        <div className="flex items-center gap-x-4">
-          <h3 className="font-semibold text-black">Color:</h3>
-          <div className="h-6 w-6 rounded-full border border-gray-600" style={{ backgroundColor: data?.color?.value }} />
-        </div>
-      </div>
-      <div className="mt-10 flex items-center gap-x-3">
-        <Button onClick={onAddToCart} className="flex items-center gap-x-2">
-          Add To Cart
-          <ShoppingCart size={20} />
-        </Button>
+        <Button onClick={() => addItem(data)} className="px-5 py-3">Add to bag</Button>
       </div>
     </div>
   );
-}
+};
 
 Info.propTypes = {
-  data: ProductPropType.isRequired
+  data: ProductPropType.isRequired,
 };
- 
+
 export default Info;

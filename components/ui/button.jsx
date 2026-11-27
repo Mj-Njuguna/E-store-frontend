@@ -3,33 +3,29 @@ import PropTypes from "prop-types";
 
 import { cn } from "@/lib/utils";
 
+const VARIANTS = {
+  // Box orange with black text (white on orange fails contrast).
+  primary: "bg-box text-ink border-ink hover:bg-ink hover:text-paper",
+  secondary: "bg-paper text-ink border-ink hover:bg-ink hover:text-paper",
+  ink: "bg-ink text-paper border-ink hover:bg-box hover:text-ink",
+  // M-Pesa green is reserved for the payment action only.
+  mpesa: "bg-mpesa text-paper border-mpesa hover:bg-ink hover:border-ink",
+};
+
 const Button = forwardRef(({
   className,
   children,
   disabled,
-  type = 'button',
+  variant = "primary",
+  type = "button",
   ...props
 }, ref) => {
   return (
     <button
       type={type}
       className={cn(
-        `
-        w-auto 
-        rounded-full 
-        bg-black
-        border
-        border-transparent
-        px-5 
-        py-3 
-        disabled:cursor-not-allowed 
-        disabled:opacity-50
-        text-white
-        font-semibold
-        hover:opacity-75
-        transition
-      `,
-        disabled && 'opacity-75 cursor-not-allowed',
+        "inline-flex items-center justify-center gap-2 border px-6 py-3.5 text-[0.9375rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        VARIANTS[variant],
         className
       )}
       disabled={disabled}
@@ -47,7 +43,8 @@ Button.propTypes = {
   className: PropTypes.string,
   children: PropTypes.node,
   disabled: PropTypes.bool,
-  type: PropTypes.string
+  variant: PropTypes.oneOf(["primary", "secondary", "ink", "mpesa"]),
+  type: PropTypes.string,
 };
 
 export default Button;

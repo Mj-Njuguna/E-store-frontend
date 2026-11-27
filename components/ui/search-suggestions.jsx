@@ -3,12 +3,11 @@
 import Image from "next/image";
 import PropTypes from "prop-types";
 
+import { euSize, formatKES } from "@/lib/format";
+
 /**
- * Splits `text` into segments, wrapping parts that match any keyword in a
- * <mark> so the user can see exactly why a suggestion appeared.
- *
- * e.g. text="Wool Cashmere Jacket", query="wool jack"
- *   → ["", <mark>Wool</mark>, " Cashmere ", <mark>Jack</mark>, "et"]
+ * Wraps the parts of `text` that match the query so the shopper sees why a
+ * suggestion appeared.
  */
 function HighlightedText({ text, query }) {
   if (!query || !text) return <span>{text}</span>;
@@ -18,20 +17,17 @@ function HighlightedText({ text, query }) {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    // longest keywords first so overlapping matches don't get swallowed
     .sort((a, b) => b.length - a.length);
 
-  // Build a regex that matches any keyword (case-insensitive)
   const pattern = keywords.map((kw) => kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const regex = new RegExp(`(${pattern})`, "gi");
-
   const parts = text.split(regex);
 
   return (
     <span>
       {parts.map((part, i) =>
-        regex.test(part) ? (
-          <mark key={i} className="bg-yellow-100 text-gray-900 rounded-sm px-0.5">
+        i % 2 === 1 ? (
+          <mark key={i} className="bg-box/30 text-ink">
             {part}
           </mark>
         ) : (
@@ -47,46 +43,58 @@ HighlightedText.propTypes = {
   query: PropTypes.string.isRequired,
 };
 
-const SearchSuggestions = ({ suggestions, isVisible, onSelect, searchQuery }) => {
+const SearchSuggestions = ({ suggestions, isVisible, isLoading, onSelect, onSubmit, searchQuery }) => {
   if (!isVisible || searchQuery.length < 2) return null;
 
   return (
-    <div className="absolute top-full left-0 right-0 bg-white mt-1 rounded-lg shadow-lg border border-gray-200 max-h-96 overflow-auto z-50">
+    <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[26rem] overflow-auto border border-ink bg-paper">
       {suggestions.length > 0 ? (
-        <div className="py-2">
+        <ul>
           {suggestions.map((product) => (
+            <li key={product.id}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 border-b border-ink/10 px-3 py-2 text-left hover:bg-concrete"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSelect(product.name, product.id);
+                }}
+              >
+                <span className="relative h-11 w-11 shrink-0 bg-paper">
+                  {product.images?.[0]?.url ? (
+                    <Image src={product.images[0].url} alt="" fill sizes="44px" className="object-cover" />
+                  ) : null}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="product-name block truncate text-sm font-bold">
+                    <HighlightedText text={product.name} query={searchQuery} />
+                  </span>
+                  <span className="flex gap-3 text-xs text-graphite">
+                    <span className="capitalize">{product.category?.name}</span>
+                    <span className="tabular">EU {euSize(product.size)}</span>
+                  </span>
+                </span>
+                <span className="tabular shrink-0 text-sm font-semibold">{formatKES(product.price)}</span>
+              </button>
+            </li>
+          ))}
+          <li>
             <button
-              key={product.id}
-              className="w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+              type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
-                onSelect(product.name, product.id);
+                onSubmit();
               }}
+              className="w-full px-3 py-2.5 text-left text-sm font-bold hover:bg-concrete"
             >
-              <div className="w-10 h-10 relative flex-shrink-0 rounded overflow-hidden bg-gray-100">
-                {product.images?.[0]?.url ? (
-                  <Image
-                    src={product.images[0].url}
-                    alt={product.name}
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  <HighlightedText text={product.name} query={searchQuery} />
-                </p>
-                <p className="text-xs text-gray-400 truncate">{product.category?.name}</p>
-              </div>
+              See all results for &ldquo;{searchQuery}&rdquo;
             </button>
-          ))}
-        </div>
+          </li>
+        </ul>
       ) : (
-        <div className="p-4 text-center text-gray-500 text-sm">
-          No results for &quot;{searchQuery}&quot;
-        </div>
+        <p className="px-3 py-4 text-sm text-graphite">
+          {isLoading ? "Searching…" : <>No pairs match &ldquo;{searchQuery}&rdquo;. Try a brand or model, like Jordan or Samba.</>}
+        </p>
       )}
     </div>
   );
@@ -95,7 +103,9 @@ const SearchSuggestions = ({ suggestions, isVisible, onSelect, searchQuery }) =>
 SearchSuggestions.propTypes = {
   suggestions: PropTypes.array.isRequired,
   isVisible: PropTypes.bool.isRequired,
+  isLoading: PropTypes.bool,
   onSelect: PropTypes.func.isRequired,
+  onSubmit: PropTypes.func.isRequired,
   searchQuery: PropTypes.string.isRequired,
 };
 

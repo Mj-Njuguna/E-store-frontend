@@ -1,30 +1,20 @@
 import Container from "@/components/ui/container";
 import Skeleton from "@/components/ui/skeleton";
 
-/**
- * Loading component for the product detail page
- * Displays skeleton UI while content is loading
- */
-const Loading = () => {
-  return (
-    <Container>
-      <div className="w-full h-full p-8">
-        <div className="mx-auto px-4 py-10 sm:px-6 max-w-7xl lg:px-8">
-          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
-            <Skeleton className="rounded-xl aspect-square" />
-            <div className="mt-10 px-4 sm:mt-16 sm:px-0 lg:mt-0">
-              <Skeleton className="rounded-xl aspect-square" />
-            </div>
-          </div>
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            <Skeleton className="aspect-square rounded-xl" />
-            <Skeleton className="aspect-square rounded-xl" />
-            <Skeleton className="aspect-square rounded-xl" />
-          </div>
-        </div>
+const Loading = () => (
+  <Container className="pt-6">
+    <Skeleton className="h-4 w-56" />
+    <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+      <Skeleton className="aspect-square" />
+      <div>
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="mt-3 h-12 w-3/4" />
+        <Skeleton className="mt-4 h-9 w-40" />
+        <Skeleton className="mt-8 h-24 w-full" />
+        <Skeleton className="mt-8 h-14 w-full" />
       </div>
-    </Container>
-  );
-}
- 
+    </div>
+  </Container>
+);
+
 export default Loading;

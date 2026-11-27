@@ -1,73 +1,70 @@
 "use client";
 
 import Image from "next/image";
-import { Expand, ShoppingCart } from "lucide-react";
-import { useRouter } from "next/navigation";
-import PropTypes from "prop-types";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 
-import Currency from "@/components/ui/currency";
-import IconButton from "@/components/ui/icon-button";
-import usePreviewModal from "@/hooks/use-preview-modal";
+import BoxLabel from "@/components/ui/box-label";
 import useCart from "@/hooks/use-cart";
+import useMySize from "@/hooks/use-my-size";
+import { euSize, formatKES } from "@/lib/format";
 import { ProductPropType } from "@/types";
 
-const ProductCard = ({ data }) => {
-  const previewModal = usePreviewModal();
-  const cart = useCart();
-  const router = useRouter();
+/**
+ * A pair in the grid: the shoe on white label stock, with its box label underneath.
+ * The whole card links to the product; the + button adds straight to the bag.
+ */
+const ProductCard = ({ data, priority = false }) => {
+  const addItem = useCart((state) => state.addItem);
+  const mySize = useMySize((state) => state.size);
+  const fitsMe = mySize && euSize(data.size) === mySize;
 
-  const handleClick = () => {
-    router.push(`/product/${data?.id}`);
-  };
-
-  const onPreview = (event) => {
-    event.stopPropagation();
-    previewModal.onOpen(data);
-  };
-
-  const onAddToCart = (event) => {
-    event.stopPropagation();
-    cart.addItem(data);
-  };
-  
-  return ( 
-    <div onClick={handleClick} className="bg-white group cursor-pointer rounded-xl border p-3 space-y-4">
-      {/* Image & actions */}
-      <div className="aspect-square rounded-xl bg-gray-100 relative">
+  return (
+    <article className="group relative flex flex-col border border-ink bg-paper">
+      <div className="relative aspect-square overflow-hidden bg-[#ECEEEE]">
         <Image
-          src={data.images?.[0]?.url || '/image.png'}
-          alt={data.name || ''}
+          src={data.images?.[0]?.url || "/image.png"}
+          alt=""
           fill
-          className="aspect-square object-cover rounded-md"
+          priority={priority}
+          sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
-        <div className="opacity-0 group-hover:opacity-100 transition absolute w-full px-6 bottom-5">
-          <div className="flex gap-x-6 justify-center">
-            <IconButton 
-              onClick={onPreview} 
-              icon={<Expand size={20} className="text-gray-600" />}
-            />
-            <IconButton
-              onClick={onAddToCart} 
-              icon={<ShoppingCart size={20} className="text-gray-600" />} 
-            />
-          </div>
-        </div>
+        {fitsMe && (
+          <span className="absolute left-0 top-0 bg-box px-2 py-1 text-xs font-bold text-ink">
+            Your size
+          </span>
+        )}
       </div>
-      {/* Description */}
-      <div>
-        <p className="font-semibold text-lg">{data.name}</p>
-        <p className="text-sm text-gray-500">{data.category?.name}</p>
+
+      <div className="flex items-start justify-between gap-3 px-3 pb-2 pt-3">
+        <h3 className="product-name min-w-0 text-[0.9375rem] font-bold leading-snug">
+          <Link
+            href={`/product/${data.id}`}
+            className="after:absolute after:inset-0 after:content-['']"
+          >
+            {data.name}
+          </Link>
+        </h3>
+        <p className="tabular shrink-0 text-[0.9375rem] font-semibold">{formatKES(data.price)}</p>
       </div>
-      {/* Price & Review */}
-      <div className="flex items-center justify-between">
-        <Currency value={data?.price} />
-      </div>
-    </div>
+
+      <BoxLabel size={data.size} color={data.color} className="mx-3 mb-3" />
+
+      <button
+        type="button"
+        onClick={() => addItem(data)}
+        aria-label={`Add ${data.name} to bag`}
+        className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
+      >
+        <Plus size={18} strokeWidth={2.5} />
+      </button>
+    </article>
   );
-}
+};
 
 ProductCard.propTypes = {
-  data: ProductPropType.isRequired
+  data: ProductPropType.isRequired,
 };
 
 export default ProductCard;

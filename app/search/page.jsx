@@ -77,28 +77,58 @@ export default async function SearchPage({ searchParams }) {
   const products = await searchProducts(query);
 
   return (
-    <div className="bg-white">
-      <Container>
-        <div className="px-4 sm:px-6 lg:px-8 pb-24 pt-6">
-          <h2 className="text-2xl font-bold tracking-tight text-gray-900 mb-1">
-            {query ? `Results for "${query}"` : "All Products"}
-          </h2>
-          {query && (
-            <p className="text-gray-500 mb-6">
-              {products.length} {products.length === 1 ? "result" : "results"} found
-            </p>
-          )}
-          {products.length === 0 ? (
-            <NoResults />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {products.map((item) => (
-                <ProductCard key={item.id} data={item} />
-              ))}
-            </div>
-          )}
-        </div>
-      </Container>
-    </div>
+    <Container className="pt-12">
+      <form action="/search" role="search" className="flex max-w-2xl border border-ink bg-paper">
+        <label htmlFor="search-page-input" className="sr-only">Search sneakers</label>
+        <input
+          id="search-page-input"
+          name="query"
+          type="search"
+          defaultValue={query}
+          placeholder="Search Jordan, Samba, Gazelle"
+          className="min-w-0 flex-1 bg-transparent px-4 py-3 text-lg placeholder:text-graphite focus:outline-none"
+        />
+        <button type="submit" className="border-l border-ink bg-ink px-6 font-bold text-paper hover:bg-box hover:text-ink">
+          Search
+        </button>
+      </form>
+
+      {query && (
+        <>
+          <h1 className="width-extra mt-12 text-display-md font-black">
+            &ldquo;{query}&rdquo;
+          </h1>
+          <p className="tabular mt-2 text-graphite" aria-live="polite">
+            {products.length} {products.length === 1 ? "pair" : "pairs"} found
+          </p>
+        </>
+      )}
+
+      <div className="mt-8">
+        {!query ? (
+          <p className="text-graphite">Search by model or brand, for example Jordan, Air Force, Samba or Adidas.</p>
+        ) : products.length === 0 ? (
+          <NoResults
+            bare
+            title="No pairs match that search."
+            body="Check the spelling, or search a brand or model name like Jordan or Samba."
+            actionLabel="Shop by size instead"
+          />
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {products.map((item) => (
+              <li key={item.id}>
+                <ProductCard data={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Container>
   );
+}
+
+export async function generateMetadata({ searchParams }) {
+  const { query = "" } = (await searchParams) ?? {};
+  return { title: query ? `Search: ${query}` : "Search" };
 }

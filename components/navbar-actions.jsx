@@ -1,42 +1,36 @@
 "use client";
 
 import { ShoppingBag } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import Button from "@/components/ui/button";
-import useCart from "@/hooks/use-cart";
+import useCart, { selectItemCount } from "@/hooks/use-cart";
+import useCartDrawer from "@/hooks/use-cart-drawer";
 
 /**
- * Navigation bar actions component (cart button)
+ * Bag button: shows the number of pairs and opens the bag drawer.
  */
 const NavbarActions = () => {
   const [isMounted, setIsMounted] = useState(false);
+  const count = useCart(selectItemCount);
+  const openDrawer = useCartDrawer((state) => state.onOpen);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  const router = useRouter();
-  const cart = useCart();
+  const shown = isMounted ? count : 0;
 
-  if (!isMounted) {
-    return null;
-  }
-
-  return ( 
-    <div className="ml-auto flex items-center gap-x-4">
-      <Button onClick={() => router.push('/cart')} className="flex items-center rounded-full bg-black px-4 py-2">
-        <ShoppingBag
-          size={20}
-          color="white"
-        />
-        <span className="ml-2 text-sm font-medium text-white">
-          {cart.items.length}
-        </span>
-      </Button>
-    </div>
+  return (
+    <button
+      type="button"
+      onClick={openDrawer}
+      aria-label={`Open bag, ${shown} ${shown === 1 ? "pair" : "pairs"}`}
+      className="flex h-10 items-center gap-2 border border-ink bg-ink px-3 text-paper transition-colors hover:bg-box hover:text-ink"
+    >
+      <ShoppingBag size={18} aria-hidden="true" />
+      <span className="tabular min-w-[1ch] text-sm font-bold">{shown}</span>
+    </button>
   );
-}
- 
+};
+
 export default NavbarActions;

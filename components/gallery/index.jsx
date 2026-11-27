@@ -1,47 +1,61 @@
 "use client";
 
 import NextImage from "next/image";
-import { Tab } from "@headlessui/react";
+import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import PropTypes from "prop-types";
 
 import { ImagePropType } from "@/types";
-import GalleryTab from "./gallery-tab";
+import { cn } from "@/lib/utils";
 
 /**
- * Gallery component for displaying product images
+ * Product photos. Thumbnails only appear when there is more than one photo.
  */
-const Gallery = ({
-  images = []
-}) => {
-  return ( 
-    <Tab.Group as="div" className="flex flex-col-reverse">
-      <div className="mx-auto mt-6 hidden w-full max-w-2xl sm:block lg:max-w-none">
-        <Tab.List className="grid grid-cols-4 gap-6">
-          {images.map((image) => (
-            <GalleryTab key={image.id} image={image} />
-          ))}
-        </Tab.List>
-      </div>
-      <Tab.Panels className="aspect-square w-full">
-        {images.map((image) => (
-          <Tab.Panel key={image.id}>
-            <div className="aspect-square relative h-full w-full sm:rounded-lg overflow-hidden">
-              <NextImage
-                fill
-                src={image.url}
-                alt="Image"
-                className="object-cover object-center"
-              />
-            </div>
-          </Tab.Panel>
+const Gallery = ({ images = [], name = "" }) => {
+  if (images.length === 0) {
+    return <div className="aspect-square border border-ink bg-[#ECEEEE]" />;
+  }
+
+  return (
+    <TabGroup className="flex flex-col gap-3">
+      <TabPanels className="border border-ink bg-[#ECEEEE]">
+        {images.map((image, i) => (
+          <TabPanel key={image.id} className="relative aspect-square">
+            <NextImage
+              fill
+              priority={i === 0}
+              src={image.url}
+              alt={i === 0 ? name : `${name}, photo ${i + 1}`}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover"
+            />
+          </TabPanel>
         ))}
-      </Tab.Panels>
-    </Tab.Group>
+      </TabPanels>
+      {images.length > 1 && (
+        <TabList className="grid grid-cols-5 gap-3">
+          {images.map((image, i) => (
+            <Tab
+              key={image.id}
+              aria-label={`Photo ${i + 1}`}
+              className={({ selected }) =>
+                cn(
+                  "relative aspect-square border bg-[#ECEEEE]",
+                  selected ? "border-ink outline outline-2 outline-box" : "border-ink/30"
+                )
+              }
+            >
+              <NextImage fill src={image.url} alt="" sizes="10vw" className="object-cover" />
+            </Tab>
+          ))}
+        </TabList>
+      )}
+    </TabGroup>
   );
-}
+};
 
 Gallery.propTypes = {
-  images: PropTypes.arrayOf(ImagePropType)
+  images: PropTypes.arrayOf(ImagePropType),
+  name: PropTypes.string,
 };
- 
+
 export default Gallery;

@@ -2,8 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body,
-:root {
-  height: 100%;
+@layer base {
+  html,
+  body,
+  :root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-concrete text-ink antialiased;
+  }
+
+  ::selection {
+    @apply bg-box text-ink;
+  }
+
+  /* One focus style everywhere: a solid box-orange ring that reads on concrete and paper. */
+  :focus-visible {
+    outline: 3px solid theme("colors.box");
+    outline-offset: 2px;
+  }
+
+  /* Product names arrive lowercase from the admin ("nike jordans 1"). */
+  .product-name {
+    text-transform: capitalize;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

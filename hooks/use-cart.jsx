@@ -1,8 +1,8 @@
 "use client";
 import { create } from "zustand";
-import { toast } from "react-hot-toast";
 import { persist } from "zustand/middleware";
-import { AlertTriangle } from "lucide-react";
+
+import useCartDrawer from "@/hooks/use-cart-drawer";
 
 const useCart = create(
   persist(
@@ -17,6 +17,7 @@ const useCart = create(
       setItems: (items) => {
         set({ items });
       },
+      /** Add a pair (or one more of it) and show the bag so the shopper sees what changed. */
       addItem: (data) => {
         const currentItems = get().items;
         const existingItem = currentItems.find((item) => item.id === data.id);
@@ -29,15 +30,14 @@ const useCart = create(
                 : item
             ),
           });
-          return toast.success("Quantity updated.");
+        } else {
+          set({ items: [...currentItems, { ...data, quantity: 1 }] });
         }
 
-        set({ items: [...get().items, { ...data, quantity: 1 }] });
-        toast.success("Item added to cart.");
+        useCartDrawer.getState().onOpen();
       },
       removeItem: (id) => {
-        set({ items: [...get().items.filter((item) => item.id !== id)] });
-        toast.success("Item removed from cart.");
+        set({ items: get().items.filter((item) => item.id !== id) });
       },
       incrementItem: (id) => {
         set({
@@ -51,7 +51,6 @@ const useCart = create(
         if (!item) return;
         if ((item.quantity || 1) <= 1) {
           set({ items: get().items.filter((i) => i.id !== id) });
-          toast.success("Item removed from cart.");
         } else {
           set({
             items: get().items.map((i) =>
@@ -59,6 +58,30 @@ const useCart = create(
             ),
           });
         }
+      },
+      /**
+       * Replace cached product data with fresh data from the API.
+       * Items missing from `freshProducts` are no longer for sale and are removed.
+       * Returns { changed: string[], removed: string[] } (product names).
+       */
+      syncPrices: (freshProducts) => {
+        const byId = new Map(freshProducts.map((p) => [p.id, p]));
+        const changed = [];
+        const removed = [];
+        const items = [];
+
+        for (const item of get().items) {
+          const fresh = byId.get(item.id);
+          if (!fresh) {
+            removed.push(item.name);
+            continue;
+          }
+          if (Number(fresh.price) !== Number(item.price)) changed.push(fresh.name);
+          items.push({ ...item, ...fresh, quantity: item.quantity || 1 });
+        }
+
+        set({ items });
+        return { changed, removed };
       },
       removeAll: () => set({ items: [] }),
     }),
@@ -82,5 +105,16 @@ const useCart = create(
     }
   )
 );
+
+/** Number of pairs in the bag (sum of quantities). */
+export const selectItemCount = (state) =>
+  state.items.reduce((sum, item) => sum + (item.quantity || 1), 0);
+
+/** Bag total in cents, summed the same way as the backend. */
+export const selectTotalCents = (state) =>
+  state.items.reduce(
+    (sum, item) => sum + Math.round(Number(item.price) * 100) * (item.quantity || 1),
+    0
+  );
 
 export default useCart;

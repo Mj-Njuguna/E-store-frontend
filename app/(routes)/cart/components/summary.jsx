@@ -1,39 +1,58 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { toast } from "react-hot-toast";
+import { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useAuth, SignInButton } from "@clerk/nextjs";
-import { Phone, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, Smartphone, XCircle } from "lucide-react";
 
-import Currency from "@/components/ui/currency";
 import Button from "@/components/ui/button";
-import useCart from "@/hooks/use-cart";
+import useCart, { selectTotalCents } from "@/hooks/use-cart";
+import { formatKES } from "@/lib/format";
 
 // How often to poll for payment status (ms)
 const POLL_INTERVAL = 4000;
-// Give up polling after this many ms (2.5 minutes — STK push expires at 3 min)
+// Give up polling after this many ms (2.5 minutes; the STK prompt expires at 3)
 const POLL_TIMEOUT = 150000;
+const PHONE_STORAGE_KEY = "mpesa-phone";
 
 const STEPS = {
-  IDLE: "idle",           // showing order summary + phone input
-  PENDING: "pending",     // STK push sent, waiting for user to confirm on phone
-  SUCCESS: "success",     // payment confirmed
-  FAILED: "failed",       // payment failed or timed out
+  IDLE: "idle",       // order summary + phone input
+  PENDING: "pending", // STK push sent, waiting for the customer's PIN
+  SUCCESS: "success", // payment confirmed
+  FAILED: "failed",   // payment failed or timed out
 };
 
-/** Normalise a Kenyan phone number to 2547XXXXXXXX format */
+/** Normalise a Kenyan phone number to 2547XXXXXXXX / 2541XXXXXXXX */
 function normalisePhone(raw) {
   const digits = raw.replace(/\D/g, "");
   if (digits.startsWith("0") && digits.length === 10) return "254" + digits.slice(1);
   if (digits.startsWith("254") && digits.length === 12) return digits;
-  if (digits.startsWith("7") && digits.length === 9) return "254" + digits;
+  if (/^[71]/.test(digits) && digits.length === 9) return "254" + digits;
   return null;
 }
 
+/** "254712345678" -> "0712 345 678" */
+function displayPhone(normalised) {
+  const local = "0" + normalised.slice(3);
+  return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
+}
+
 /**
- * Parse a response body that should be JSON but may be plain text or HTML
- * (e.g. a 404 page or a proxy error). Never throws.
+ * Turn Daraja's result descriptions into a direction the shopper can act on.
  */
+function explainFailure(message = "") {
+  const m = message.toLowerCase();
+  if (m.includes("cancel")) return "The payment prompt was cancelled on your phone. Nothing was charged.";
+  if (m.includes("cannot be reached") || m.includes("ds timeout"))
+    return "Your phone couldn't be reached. Check it's on and has signal, then try again.";
+  if (m.includes("insufficient")) return "Your M-Pesa balance is too low for this order. Top up and try again.";
+  if (m.includes("pin")) return "The M-Pesa PIN was wrong. Try again and enter your PIN carefully.";
+  if (m.includes("timed out") || m.includes("expired"))
+    return "The prompt expired before it was confirmed. Nothing was charged. Try again when your phone is in hand.";
+  return message || "The payment didn't go through. Nothing was charged.";
+}
+
+/** Parse a response body that should be JSON but may be text/HTML. Never throws. */
 async function readBody(res) {
   const text = await res.text().catch(() => "");
   try {
@@ -43,150 +62,166 @@ async function readBody(res) {
   }
 }
 
-export default function Summary() {
+const API = process.env.NEXT_PUBLIC_API_URL;
+
+export default function Summary({ onPricesSynced }) {
   const { userId } = useAuth();
   const items = useCart((state) => state.items);
+  const totalCents = useCart(selectTotalCents);
   const removeAll = useCart((state) => state.removeAll);
+  const syncPrices = useCart((state) => state.syncPrices);
 
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [step, setStep] = useState(STEPS.IDLE);
   const [checkoutRequestId, setCheckoutRequestId] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const [paidAmount, setPaidAmount] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(POLL_TIMEOUT / 1000);
+  const [submitting, setSubmitting] = useState(false);
 
   const pollTimer = useRef(null);
   const pollStart = useRef(null);
 
-  // Sum in cents (same as the backend) so the totals always agree.
-  const totalCents = items.reduce(
-    (sum, item) => sum + Math.round(Number(item.price) * 100) * (item.quantity || 1),
-    0
-  );
-  const totalPrice = totalCents / 100;
+  const totalDue = Math.ceil(totalCents / 100);
+
+  // Remembered phone number
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PHONE_STORAGE_KEY);
+      if (saved) setPhone(displayPhone(saved));
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
 
   // Clean up polling on unmount
+  useEffect(() => () => clearTimeout(pollTimer.current), []);
+
+  // Countdown while waiting for the PIN
   useEffect(() => {
-    return () => clearTimeout(pollTimer.current);
-  }, []);
+    if (step !== STEPS.PENDING) return undefined;
+    const tick = setInterval(() => {
+      const elapsed = Date.now() - (pollStart.current ?? Date.now());
+      setSecondsLeft(Math.max(0, Math.round((POLL_TIMEOUT - elapsed) / 1000)));
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [step]);
+
+  /** Refresh cart items with current prices/availability from the store. */
+  const refreshPrices = useCallback(async () => {
+    try {
+      const res = await fetch(`${API}/products`, { cache: "no-store" });
+      if (!res.ok) return null;
+      const fresh = await res.json();
+      if (!Array.isArray(fresh)) return null;
+      const result = syncPrices(fresh);
+      onPricesSynced?.(result);
+      return result;
+    } catch {
+      return null;
+    }
+  }, [syncPrices, onPricesSynced]);
+
+  const pollStatus = async () => {
+    if (Date.now() - pollStart.current > POLL_TIMEOUT) {
+      setStep(STEPS.FAILED);
+      setStatusMessage(explainFailure("timed out"));
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/mpesa/status/${checkoutRequestId}`, { cache: "no-store" });
+      const data = await readBody(res);
+
+      if (res.status === 404) {
+        setStep(STEPS.FAILED);
+        setStatusMessage(data.message || "We couldn't find this payment. Try again.");
+        return;
+      }
+
+      if (res.ok && data.status === "completed") {
+        setStep(STEPS.SUCCESS);
+        setReceipt(data.receipt || "");
+        removeAll();
+        return;
+      }
+
+      if (res.ok && data.status === "failed") {
+        setStep(STEPS.FAILED);
+        setStatusMessage(explainFailure(data.message));
+        return;
+      }
+    } catch {
+      // Network hiccup: keep polling
+    }
+    pollTimer.current = setTimeout(pollStatus, POLL_INTERVAL);
+  };
 
   // Start polling once we have a checkoutRequestId
   useEffect(() => {
     if (!checkoutRequestId) return;
     pollStart.current = Date.now();
-    schedulePoll();
+    setSecondsLeft(POLL_TIMEOUT / 1000);
+    pollTimer.current = setTimeout(pollStatus, POLL_INTERVAL);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkoutRequestId]);
 
-  const schedulePoll = () => {
-    pollTimer.current = setTimeout(pollStatus, POLL_INTERVAL);
-  };
-
-  const pollStatus = async () => {
-    // Timed out — give up
-    if (Date.now() - pollStart.current > POLL_TIMEOUT) {
-      setStep(STEPS.FAILED);
-      setStatusMessage("Payment timed out. Please try again.");
-      return;
-    }
-
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/mpesa/status/${checkoutRequestId}`,
-        { cache: "no-store" }
-      );
-      const data = await readBody(res);
-
-      // The payment request itself is unknown — polling again won't help.
-      if (res.status === 404) {
-        clearTimeout(pollTimer.current);
-        setStep(STEPS.FAILED);
-        setStatusMessage(data.message || "Payment request not found.");
-        return;
-      }
-
-      // Server error — keep polling until timeout.
-      if (!res.ok) {
-        schedulePoll();
-        return;
-      }
-
-      if (data.status === "completed") {
-        clearTimeout(pollTimer.current);
-        setStep(STEPS.SUCCESS);
-        setStatusMessage("Payment received. Thank you!");
-        removeAll();
-        return;
-      }
-
-      if (data.status === "failed") {
-        clearTimeout(pollTimer.current);
-        setStep(STEPS.FAILED);
-        setStatusMessage(data.message || "Payment was not completed.");
-        return;
-      }
-
-      // Still pending — poll again
-      schedulePoll();
-    } catch {
-      // Network hiccup — keep polling
-      schedulePoll();
-    }
-  };
-
-  const handlePhoneChange = (e) => {
-    setPhone(e.target.value);
-    setPhoneError("");
-  };
-
-  const onCheckout = async () => {
-    if (!userId) {
-      toast.error("Please sign in to checkout");
-      return;
-    }
-
-    if (items.length === 0) {
-      toast.error("Your cart is empty");
-      return;
-    }
+  const onCheckout = async (event) => {
+    event.preventDefault();
+    if (!userId || items.length === 0 || submitting) return;
 
     const normalised = normalisePhone(phone);
     if (!normalised) {
-      setPhoneError("Enter a valid Kenyan number e.g. 0712 345 678");
+      setPhoneError("Enter a Safaricom number like 0712 345 678.");
       return;
     }
 
-    setStep(STEPS.PENDING);
-    setStatusMessage("Sending payment request to your phone…");
-
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/mpesa/stkpush`, {
+      localStorage.setItem(PHONE_STORAGE_KEY, normalised);
+    } catch {
+      /* storage unavailable */
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API}/mpesa/stkpush`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: normalised,
           // Only used by the backend to detect price changes; it charges its own total.
-          amount: Math.ceil(totalCents / 100),
+          amount: totalDue,
           userId,
-          items: items.map((item) => ({
-            id: item.id,
-            quantity: item.quantity || 1,
-          })),
+          items: items.map((item) => ({ id: item.id, quantity: item.quantity || 1 })),
         }),
       });
-
       const data = await readBody(res);
 
-      if (!res.ok || !data.checkoutRequestId) {
-        setStep(STEPS.FAILED);
-        setStatusMessage(data.message || `Failed to initiate payment (${res.status}).`);
+      if (res.status === 409) {
+        // Prices changed or a pair sold: refresh the bag and let the shopper review.
+        await refreshPrices();
+        setPhoneError("");
+        setStatusMessage(data.message || "Your bag changed. Check the new total and pay again.");
         return;
       }
 
-      // Backend returns the CheckoutRequestID from Daraja
+      if (!res.ok || !data.checkoutRequestId) {
+        setStep(STEPS.FAILED);
+        setStatusMessage(data.message || `The payment couldn't be started (error ${res.status}). Try again.`);
+        return;
+      }
+
+      setPaidAmount(data.amount ?? totalDue);
+      setStatusMessage("");
+      setStep(STEPS.PENDING);
       setCheckoutRequestId(data.checkoutRequestId);
     } catch {
       setStep(STEPS.FAILED);
-      setStatusMessage("Network error. Please try again.");
+      setStatusMessage("You seem to be offline. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -198,120 +233,142 @@ export default function Summary() {
     setPhoneError("");
   };
 
-  // ── Pending screen ──────────────────────────────────────────────────────────
+  const panel = "border border-ink bg-paper p-6 lg:sticky lg:top-24";
+
   if (step === STEPS.PENDING) {
+    const progress = 1 - secondsLeft / (POLL_TIMEOUT / 1000);
+    const mm = Math.floor(secondsLeft / 60);
+    const ss = String(secondsLeft % 60).padStart(2, "0");
     return (
-      <div className="mt-16 rounded-lg bg-gray-50 px-4 py-8 sm:p-8 lg:col-span-5 lg:mt-0 flex flex-col items-center text-center gap-4">
-        <Loader2 className="h-10 w-10 text-green-600 animate-spin" />
-        <h3 className="text-lg font-semibold text-gray-900">Check your phone</h3>
-        <p className="text-sm text-gray-500 max-w-xs">
-          A payment prompt has been sent to <span className="font-medium text-gray-800">{phone}</span>.
-          Enter your M-Pesa PIN to complete the purchase.
+      <section aria-live="polite" className={panel}>
+        <Smartphone size={36} aria-hidden="true" />
+        <h2 className="width-wide mt-4 text-2xl font-black">Check your phone</h2>
+        <p className="mt-2">
+          We sent a payment prompt for <span className="tabular font-bold">{formatKES(paidAmount)}</span> to{" "}
+          <span className="tabular font-bold">{phone}</span>.
         </p>
-        <p className="text-xs text-gray-400">{statusMessage}</p>
-        <button
-          onClick={reset}
-          className="mt-2 text-sm text-gray-400 underline hover:text-gray-600"
-        >
-          Cancel
-        </button>
-      </div>
-    );
-  }
-
-  // ── Success screen ──────────────────────────────────────────────────────────
-  if (step === STEPS.SUCCESS) {
-    return (
-      <div className="mt-16 rounded-lg bg-gray-50 px-4 py-8 sm:p-8 lg:col-span-5 lg:mt-0 flex flex-col items-center text-center gap-4">
-        <CheckCircle2 className="h-12 w-12 text-green-500" />
-        <h3 className="text-lg font-semibold text-gray-900">Payment successful!</h3>
-        <p className="text-sm text-gray-500">{statusMessage}</p>
-      </div>
-    );
-  }
-
-  // ── Failed screen ───────────────────────────────────────────────────────────
-  if (step === STEPS.FAILED) {
-    return (
-      <div className="mt-16 rounded-lg bg-gray-50 px-4 py-8 sm:p-8 lg:col-span-5 lg:mt-0 flex flex-col items-center text-center gap-4">
-        <XCircle className="h-12 w-12 text-red-500" />
-        <h3 className="text-lg font-semibold text-gray-900">Payment failed</h3>
-        <p className="text-sm text-gray-500">{statusMessage}</p>
-        <Button onClick={reset} className="mt-2">Try again</Button>
-      </div>
-    );
-  }
-
-  // ── Idle / default screen ───────────────────────────────────────────────────
-  return (
-    <div className="mt-16 rounded-lg bg-gray-50 px-4 py-6 sm:p-6 lg:col-span-5 lg:mt-0 lg:p-8">
-      <h2 className="text-lg font-medium text-gray-900">Order summary</h2>
-
-      {/* Line items */}
-      <div className="mt-4 space-y-2">
-        {items.map((item) => (
-          <div key={item.id} className="flex justify-between text-sm text-gray-600">
-            <span className="truncate max-w-[180px]">
-              {item.name}
-              {(item.quantity || 1) > 1 && (
-                <span className="text-gray-400 ml-1">×{item.quantity}</span>
-              )}
-            </span>
-            <Currency value={Number(item.price) * (item.quantity || 1)} />
+        <ol className="mt-5 space-y-2 text-[0.9375rem]">
+          <li><span className="font-bold">1.</span> Unlock your phone and open the M-Pesa prompt.</li>
+          <li><span className="font-bold">2.</span> Enter your M-Pesa PIN and confirm.</li>
+        </ol>
+        <div className="mt-6">
+          <div className="h-2 w-full border border-ink bg-concrete" aria-hidden="true">
+            <div className="h-full bg-box transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
           </div>
-        ))}
-      </div>
-
-      {/* Total */}
-      <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
-        <span className="text-base font-medium text-gray-900">Total</span>
-        <Currency value={totalPrice} />
-      </div>
-
-      {userId ? (
-        <div className="mt-6 space-y-3">
-          {/* Phone input */}
-          <label className="block text-sm font-medium text-gray-700">
-            M-Pesa phone number
-          </label>
-          <div className="relative">
-            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="tel"
-              value={phone}
-              onChange={handlePhoneChange}
-              placeholder="0712 345 678"
-              className={`w-full rounded-lg border pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition ${
-                phoneError ? "border-red-400 bg-red-50" : "border-gray-300 bg-white"
-              }`}
-            />
-          </div>
-          {phoneError && (
-            <p className="text-xs text-red-500">{phoneError}</p>
-          )}
-
-          <Button
-            onClick={onCheckout}
-            disabled={items.length === 0}
-            className="w-full bg-green-600 hover:bg-green-700 mt-2"
-          >
-            Pay with M-Pesa
-          </Button>
-
-          <p className="text-xs text-center text-gray-400">
-            You will receive an STK push on your phone to confirm payment
+          <p className="tabular mt-2 text-sm text-graphite">
+            Waiting for your PIN. The prompt expires in {mm}:{ss}.
           </p>
         </div>
+        <button type="button" onClick={reset} className="mt-6 text-sm font-semibold underline underline-offset-4">
+          I didn&apos;t get a prompt
+        </button>
+      </section>
+    );
+  }
+
+  if (step === STEPS.SUCCESS) {
+    return (
+      <section aria-live="polite" className={panel}>
+        <CheckCircle2 size={36} className="text-mpesa" aria-hidden="true" />
+        <h2 className="width-wide mt-4 text-2xl font-black">Payment received</h2>
+        <p className="mt-2">
+          You paid <span className="tabular font-bold">{formatKES(paidAmount)}</span> with M-Pesa. Your order is placed.
+        </p>
+        {receipt && (
+          <p className="mt-4 border border-ink px-4 py-3">
+            <span className="block text-sm text-graphite">M-Pesa receipt</span>
+            <span className="tabular text-lg font-bold">{receipt}</span>
+          </p>
+        )}
+        <p className="mt-4 text-sm text-graphite">You&apos;ll also get an M-Pesa confirmation SMS.</p>
+        <Link href="/" className="mt-6 inline-flex border border-ink bg-box px-6 py-3.5 font-bold hover:bg-ink hover:text-paper">
+          Keep shopping
+        </Link>
+      </section>
+    );
+  }
+
+  if (step === STEPS.FAILED) {
+    return (
+      <section aria-live="polite" className={panel}>
+        <XCircle size={36} className="text-box" aria-hidden="true" />
+        <h2 className="width-wide mt-4 text-2xl font-black">Payment not completed</h2>
+        <p className="mt-2">{statusMessage}</p>
+        <Button onClick={reset} variant="ink" className="mt-6">Try again</Button>
+      </section>
+    );
+  }
+
+  // Idle with nothing to pay for: the page shows the empty-bag state instead.
+  if (items.length === 0) return null;
+
+  // Idle
+  return (
+    <section aria-labelledby="summary-title" className={panel}>
+      <h2 id="summary-title" className="text-xl font-bold">Order summary</h2>
+
+      <dl className="mt-4 space-y-2 text-[0.9375rem]">
+        {items.map((item) => (
+          <div key={item.id} className="flex justify-between gap-4">
+            <dt className="product-name min-w-0 truncate">
+              {item.name}
+              {(item.quantity || 1) > 1 && <span className="tabular ml-1 text-graphite">×{item.quantity}</span>}
+            </dt>
+            <dd className="tabular shrink-0">{formatKES(Number(item.price) * (item.quantity || 1))}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-4 flex items-baseline justify-between border-t border-ink pt-4">
+        <span className="font-semibold">Total</span>
+        <span className="width-wide tabular text-3xl font-black">{formatKES(totalCents / 100)}</span>
+      </div>
+      {totalCents % 100 !== 0 && (
+        <p className="mt-1 text-right text-sm text-graphite">M-Pesa charges whole shillings: {formatKES(totalDue)}</p>
+      )}
+
+      {statusMessage && (
+        <p role="status" className="mt-4 border-l-4 border-box bg-concrete px-3 py-2 text-sm">
+          {statusMessage}
+        </p>
+      )}
+
+      {userId ? (
+        <form onSubmit={onCheckout} className="mt-6" noValidate>
+          <label htmlFor="mpesa-phone" className="block font-semibold">M-Pesa number</label>
+          <input
+            id="mpesa-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setPhoneError("");
+            }}
+            placeholder="0712 345 678"
+            aria-invalid={Boolean(phoneError)}
+            aria-describedby={phoneError ? "mpesa-phone-error" : "mpesa-phone-hint"}
+            className="tabular mt-2 w-full border border-ink bg-paper px-4 py-3 text-lg placeholder:text-graphite/70 focus:outline-none focus-visible:outline-box aria-[invalid=true]:border-box aria-[invalid=true]:bg-box/10"
+          />
+          {phoneError ? (
+            <p id="mpesa-phone-error" className="mt-2 text-sm font-semibold">{phoneError}</p>
+          ) : (
+            <p id="mpesa-phone-hint" className="mt-2 text-sm text-graphite">The payment prompt goes to this number.</p>
+          )}
+
+          <Button type="submit" variant="mpesa" disabled={items.length === 0 || submitting} className="mt-5 w-full">
+            {submitting ? "Sending prompt…" : `Pay ${formatKES(totalDue)} with M-Pesa`}
+          </Button>
+        </form>
       ) : (
         <div className="mt-6">
-          <p className="text-sm text-gray-500 mb-4">
-            Please sign in to proceed with checkout
-          </p>
+          <p className="text-graphite">Sign in to pay. Your bag is kept when you sign in.</p>
           <SignInButton mode="modal">
-            <Button className="w-full">Sign in to Checkout</Button>
+            <Button variant="ink" className="mt-4 w-full">Sign in to pay</Button>
           </SignInButton>
         </div>
       )}
-    </div>
+    </section>
   );
 }
