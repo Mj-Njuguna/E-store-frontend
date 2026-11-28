@@ -1,31 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { SignInButton } from "@clerk/nextjs";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
-import { BrandNewest, BrandShape, BrandSizes, ShopAllLink, pairs } from "@/components/brand-nav/brand-panel";
+import { BRAND_FILTER_FROM, BrandPreview, BrandShape, pairs, sortBrands } from "@/components/brand-nav/brand-panel";
 import { cn } from "@/lib/utils";
 
 /**
  * Phone and tablet menu: a full-height drawer of large brand rows. Each row
  * opens in place to show sizes in stock, newest pairs and a "Shop all" link.
- * The brand you are on starts open.
+ * The brand you are on starts open. Details load when a row is opened.
+ * Long lists are A-Z (empty brands last) with a name filter.
  */
 const MobileMenu = ({ brands, store, signedIn }) => {
   const pathname = usePathname();
   const current = brands.find((b) => pathname === `/category/${b.id}`)?.id ?? null;
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(current);
+  const [query, setQuery] = useState("");
+  const many = brands.length > 4;
+  const ordered = useMemo(() => (many ? sortBrands(brands) : brands), [many, brands]);
+  const shown = query.trim()
+    ? ordered.filter((b) => b.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : ordered;
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if (open) setExpanded(current ?? (brands.length === 1 ? brands[0].id : null));
+    if (!open) return;
+    setQuery("");
+    setExpanded(current ?? (brands.length === 1 ? brands[0].id : null));
   }, [open, current, brands]);
 
   const close = () => setOpen(false);
@@ -55,8 +64,24 @@ const MobileMenu = ({ brands, store, signedIn }) => {
           </div>
 
           <nav aria-label="Brands" className="flex-1 overflow-y-auto">
+            {brands.length > BRAND_FILTER_FROM && (
+              <div className="sticky top-0 z-10 border-b border-ink/20 bg-paper p-4">
+                <label className="flex h-11 items-center gap-2 border border-ink bg-paper px-3 focus-within:outline focus-within:outline-2 focus-within:outline-box">
+                  <Search size={18} aria-hidden="true" className="shrink-0 text-graphite" />
+                  <span className="sr-only">Find a brand</span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={`Find a brand (${brands.length})`}
+                    className="w-full bg-transparent text-base placeholder:text-graphite focus:outline-none"
+                  />
+                </label>
+              </div>
+            )}
+            {shown.length === 0 && <p className="p-4 text-graphite">No brand called &ldquo;{query}&rdquo;.</p>}
             <ul>
-              {brands.map((brand) => {
+              {shown.map((brand) => {
                 const isOpen = expanded === brand.id;
                 const panelId = `menu-brand-${brand.id}`;
                 return (
@@ -67,20 +92,22 @@ const MobileMenu = ({ brands, store, signedIn }) => {
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => setExpanded(isOpen ? null : brand.id)}
-                        className="flex h-[4.75rem] w-full items-center justify-between gap-4 px-4 text-left"
+                        className={cn(
+                          "flex w-full items-center justify-between gap-4 px-4 text-left",
+                          many ? "h-16" : "h-[4.75rem]",
+                          brand.total === 0 && "text-graphite"
+                        )}
                       >
                         <span className="flex min-w-0 items-baseline gap-3">
-                          <span className="width-extra truncate text-[1.875rem] font-black capitalize tracking-tight">{brand.name}</span>
+                          <span className={cn("width-extra truncate font-black capitalize tracking-tight", many ? "text-2xl" : "text-[1.875rem]")}>{brand.name}</span>
                           <span className="shrink-0 text-sm text-graphite">{pairs(brand.total)}</span>
                         </span>
                         <ChevronDown size={22} aria-hidden="true" className={cn("shrink-0 transition-transform", isOpen && "rotate-180")} />
                       </button>
                     </h2>
                     {isOpen && (
-                      <div id={panelId} className="flex flex-col gap-5 px-4 pb-6">
-                        <BrandSizes brand={brand} onNavigate={close} />
-                        <BrandNewest brand={brand} onNavigate={close} layout="row" />
-                        <ShopAllLink brand={brand} onNavigate={close} />
+                      <div id={panelId} className="px-4 pb-6">
+                        <BrandPreview brand={brand} layout="row" onNavigate={close} />
                       </div>
                     )}
                   </li>

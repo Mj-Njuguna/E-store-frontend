@@ -4,28 +4,22 @@ import getCategories from "@/actions/get-categories";
 import getCatalog from "@/actions/get-catalog";
 import Navbar from "./navbar";
 
-/** Per brand: pair count, EU sizes in stock and the 4 newest pairs, for the brand menus. */
-const getBrandMenus = (categories) =>
-  Promise.all(
-    categories.map(async (category) => {
-      const catalog = await getCatalog({ category: category.id, sort: "newest", limit: 4 });
-      const sizes = catalog.facets?.sizeCounts ?? (catalog.facets?.sizes ?? []).map((value) => ({ value, count: 1 }));
-      return {
-        id: category.id,
-        name: category.name,
-        total: catalog.total ?? catalog.items.length,
-        sizes,
-        newest: catalog.items,
-      };
-    })
-  );
+/**
+ * Every brand with its pair count, from one catalog request (the brand facet),
+ * however many brands there are. Sizes and newest pairs load in the menus on demand.
+ */
+const getBrands = async (categories) => {
+  const catalog = await getCatalog({ limit: 0 });
+  const counts = new Map((catalog.facets?.categories ?? []).map((c) => [c.id, c.count]));
+  return categories.map((c) => ({ id: c.id, name: c.name, total: counts.get(c.id) ?? 0 }));
+};
 
 /**
  * Server component for the navbar
  */
 async function NavbarServer({ store }) {
   const [{ userId }, categories] = await Promise.all([auth(), getCategories()]);
-  const brands = await getBrandMenus(categories);
+  const brands = await getBrands(categories);
 
   return <Navbar userId={userId} categories={categories} brands={brands} store={store} />;
 }

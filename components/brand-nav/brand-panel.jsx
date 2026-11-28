@@ -1,18 +1,31 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import PropTypes from "prop-types";
 
+import useBrandDetails from "@/hooks/use-brand-details";
 import { euSize, formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const pairs = (n) => `${n} ${n === 1 ? "pair" : "pairs"}`;
 
-/** EU sizes this brand has pairs in, each a link to the brand page filtered to it. */
-export const BrandSizes = ({ brand, onNavigate, className }) => {
-  const sizes = brand.sizes.filter((s) => s.count > 0);
-  if (sizes.length === 0) return null;
-  return (
-    <div className={className}>
+export const BrandShape = PropTypes.shape({
+  id: PropTypes.string.isRequired,
+  name: PropTypes.string.isRequired,
+  total: PropTypes.number.isRequired,
+});
+
+/** A-Z, brands with pairs first; brands with none sink to the end. */
+export const sortBrands = (brands) =>
+  [...brands].sort((a, b) => (a.total > 0) !== (b.total > 0) ? (a.total > 0 ? -1 : 1) : a.name.localeCompare(b.name));
+
+/** Brand name filter, shown once the list gets long. */
+export const BRAND_FILTER_FROM = 12;
+
+const Sizes = ({ brand, sizes, onNavigate }) =>
+  sizes.length > 0 && (
+    <div>
       <p className="text-sm font-bold">Your EU size</p>
       <ul className="mt-2 grid grid-cols-4 gap-2">
         {sizes.map((s) => (
@@ -31,21 +44,13 @@ export const BrandSizes = ({ brand, onNavigate, className }) => {
       </ul>
     </div>
   );
-};
 
-/** The brand's newest pairs as small photo cards. `layout`: "grid" (desktop) or "row" (phone, scrolls sideways). */
-export const BrandNewest = ({ brand, onNavigate, layout = "grid", className }) => {
-  if (brand.newest.length === 0) return null;
-  return (
-    <div className={className}>
+const Newest = ({ newest, onNavigate, layout }) =>
+  newest.length > 0 && (
+    <div>
       <p className="text-sm font-bold">Newest in</p>
-      <ul
-        className={cn(
-          "mt-2",
-          layout === "grid" ? "grid grid-cols-4 gap-4" : "-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1"
-        )}
-      >
-        {brand.newest.map((p) => (
+      <ul className={cn("mt-2", layout === "row" ? "-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1" : "grid grid-cols-4 gap-4")}>
+        {newest.map((p) => (
           <li key={p.id} className={cn(layout === "row" && "w-36 shrink-0 snap-start")}>
             <Link href={`/product/${p.id}`} onClick={onNavigate} className="group block">
               <span className="relative block aspect-square overflow-hidden bg-[#ECEEEE]">
@@ -53,7 +58,7 @@ export const BrandNewest = ({ brand, onNavigate, layout = "grid", className }) =
                   src={p.images?.[0]?.url || "/image.png"}
                   alt=""
                   fill
-                  sizes={layout === "grid" ? "200px" : "144px"}
+                  sizes={layout === "row" ? "144px" : "200px"}
                   className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                 />
               </span>
@@ -68,7 +73,6 @@ export const BrandNewest = ({ brand, onNavigate, layout = "grid", className }) =
       </ul>
     </div>
   );
-};
 
 export const ShopAllLink = ({ brand, onNavigate, className }) => (
   <Link
@@ -89,15 +93,96 @@ export const ShopAllLink = ({ brand, onNavigate, className }) => (
   </Link>
 );
 
-export const BrandShape = PropTypes.shape({
-  id: PropTypes.string.isRequired,
-  name: PropTypes.string.isRequired,
-  total: PropTypes.number.isRequired,
-  sizes: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.string, count: PropTypes.number })).isRequired,
-  newest: PropTypes.array.isRequired,
-});
+const Skeleton = ({ layout }) => (
+  <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
+    <div className="h-4 w-24 bg-ink/10" />
+    <div className={cn("mt-2 gap-4", layout === "row" ? "flex" : "grid grid-cols-4")}>
+      {Array.from({ length: layout === "row" ? 2 : 4 }, (_, i) => (
+        <div key={i} className={cn("aspect-square bg-ink/10", layout === "row" && "w-36")} />
+      ))}
+    </div>
+  </div>
+);
 
-const sectionProps = { brand: BrandShape.isRequired, onNavigate: PropTypes.func, className: PropTypes.string };
-BrandSizes.propTypes = sectionProps;
-BrandNewest.propTypes = { ...sectionProps, layout: PropTypes.oneOf(["grid", "row"]) };
-ShopAllLink.propTypes = sectionProps;
+const Empty = ({ brand, onNavigate }) => (
+  <p className="text-graphite">
+    No <span className="capitalize">{brand.name}</span> pairs right now.{" "}
+    <Link href="/" onClick={onNavigate} className="font-bold text-ink underline">
+      Shop every brand by size
+    </Link>
+  </p>
+);
+
+/**
+ * Everything a brand menu shows for one brand, fetched when first shown.
+ * layout:
+ *  "wide"    desktop, few brands: name, sizes and Shop all on the left, newest pairs on the right
+ *  "compact" desktop, many brands: the right-hand side of the A-Z panel
+ *  "row"     phone: stacked, newest pairs scroll sideways
+ */
+export const BrandPreview = ({ brand, layout, onNavigate }) => {
+  const { status, data } = useBrandDetails(brand.total > 0 ? brand.id : null);
+  const ready = status === "ready" && data;
+  const body = (
+    <div aria-live="polite" aria-busy={status === "loading"}>
+      {brand.total === 0 ? (
+        <Empty brand={brand} onNavigate={onNavigate} />
+      ) : ready ? (
+        <Newest newest={data.newest} onNavigate={onNavigate} layout={layout} />
+      ) : status === "error" ? (
+        <p className="text-graphite">Pairs didn&apos;t load. Open the brand page to see them.</p>
+      ) : (
+        <Skeleton layout={layout} />
+      )}
+    </div>
+  );
+  const sizes = ready && <Sizes brand={brand} sizes={data.sizes} onNavigate={onNavigate} />;
+
+  if (layout === "wide") {
+    return (
+      <div className="grid grid-cols-[19rem_1fr]">
+        <div className="flex flex-col gap-6 border-r border-ink/20 py-8 pr-10">
+          <div>
+            <p className="width-extra text-[3rem] font-black capitalize leading-[0.95] tracking-tight">{brand.name}</p>
+            <p className="mt-2 text-graphite">{brand.total > 0 ? `${pairs(brand.total)}, each one of a kind` : "None in stock"}</p>
+          </div>
+          {sizes}
+          <ShopAllLink brand={brand} onNavigate={onNavigate} className="mt-auto" />
+        </div>
+        <div className="py-8 pl-10">{body}</div>
+      </div>
+    );
+  }
+
+  if (layout === "compact") {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="width-extra truncate text-[2.5rem] font-black capitalize leading-[0.95] tracking-tight">{brand.name}</p>
+            <p className="mt-1.5 text-graphite">{brand.total > 0 ? pairs(brand.total) : "None in stock"}</p>
+          </div>
+          <ShopAllLink brand={brand} onNavigate={onNavigate} className="w-auto" />
+        </div>
+        {sizes && <div className="max-w-sm">{sizes}</div>}
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {sizes}
+      {body}
+      <ShopAllLink brand={brand} onNavigate={onNavigate} />
+    </div>
+  );
+};
+
+const nav = { onNavigate: PropTypes.func };
+Sizes.propTypes = { brand: BrandShape.isRequired, sizes: PropTypes.array.isRequired, ...nav };
+Newest.propTypes = { newest: PropTypes.array.isRequired, layout: PropTypes.string, ...nav };
+ShopAllLink.propTypes = { brand: BrandShape.isRequired, className: PropTypes.string, ...nav };
+Skeleton.propTypes = { layout: PropTypes.string };
+Empty.propTypes = { brand: BrandShape.isRequired, ...nav };
+BrandPreview.propTypes = { brand: BrandShape.isRequired, layout: PropTypes.oneOf(["wide", "compact", "row"]).isRequired, ...nav };
