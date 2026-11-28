@@ -8,13 +8,15 @@ import Button from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
 import useMySize from "@/hooks/use-my-size";
 import { euSize, formatKES } from "@/lib/format";
+import PropTypes from "prop-types";
+
 import { ProductPropType } from "@/types";
 
 /**
- * Product details and the add-to-bag action. Checks the pair against the
+ * Size label, fit check and the add-to-bag action (the name and price are in ProductHeading). Checks the pair against the
  * shopper's saved size, since every listing is a single size.
  */
-const Info = ({ data }) => {
+const Info = ({ data, className }) => {
   const addItem = useCart((state) => state.addItem);
   const mySize = useMySize((state) => state.size);
   const pairSize = euSize(data.size);
@@ -22,12 +24,8 @@ const Info = ({ data }) => {
   const unavailable = Boolean(data.isArchived || data.isSold);
 
   return (
-    <div>
-      <p className="font-semibold capitalize text-graphite">{data.category?.name}</p>
-      <h1 className="product-name width-extra mt-2 text-display-md font-black">{data.name}</h1>
-      <p className="width-wide tabular mt-4 text-3xl font-black">{formatKES(data.price)}</p>
-
-      <BoxLabel size={data.size} color={data.color} large className="mt-8" />
+    <div className={className}>
+      <BoxLabel size={data.size} color={data.color} large />
 
       <div className="mt-4 min-h-[1.5rem] text-[0.9375rem]" aria-live="polite">
         {mySize && mySize === pairSize && (
@@ -83,6 +81,7 @@ const Info = ({ data }) => {
 
 Info.propTypes = {
   data: ProductPropType.isRequired,
+  className: PropTypes.string,
 };
 
 export default Info;

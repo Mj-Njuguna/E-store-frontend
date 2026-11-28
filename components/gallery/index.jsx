@@ -1,55 +1,137 @@
 "use client";
 
+import { useState } from "react";
 import NextImage from "next/image";
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
+import { Maximize2 } from "lucide-react";
 import PropTypes from "prop-types";
 
+import { ArrowButtons, Counter } from "@/components/gallery/controls";
+import Lightbox from "@/components/gallery/lightbox";
+import useSnapCarousel from "@/hooks/use-snap-carousel";
 import { ImagePropType } from "@/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Product photos. Thumbnails only appear when there is more than one photo.
+ * Product photos.
+ * Desktop: a thumbnail rail (hover or click to show) beside a swipeable stage with arrows and a counter.
+ * Phone: edge to edge, swipe with the next photo peeking in, and a segmented progress bar.
+ * Any photo opens full screen with zoom. One photo: no controls, still opens full screen.
  */
 const Gallery = ({ images = [], name = "" }) => {
-  if (images.length === 0) {
-    return <div className="aspect-square border border-ink bg-[#ECEEEE]" />;
+  const count = images.length;
+  const many = count > 1;
+  const { ref, index, goTo, onScroll, onKeyDown } = useSnapCarousel(count);
+  const [viewing, setViewing] = useState(null);
+
+  if (count === 0) {
+    return <div className="-mx-4 aspect-square border-y border-ink bg-[#ECEEEE] sm:mx-0 sm:border" />;
   }
 
+  const alt = (i) => (i === 0 ? name : `${name}, photo ${i + 1} of ${count}`);
+
   return (
-    <TabGroup className="flex flex-col gap-3">
-      <TabPanels className="border border-ink bg-[#ECEEEE]">
-        {images.map((image, i) => (
-          <TabPanel key={image.id} className="relative aspect-square">
-            <NextImage
-              fill
-              priority={i === 0}
-              src={image.url}
-              alt={i === 0 ? name : `${name}, photo ${i + 1}`}
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
-          </TabPanel>
-        ))}
-      </TabPanels>
-      {images.length > 1 && (
-        <TabList className="grid grid-cols-5 gap-3">
+    <div className={cn(many && "lg:grid lg:grid-cols-[5.5rem_minmax(0,1fr)] lg:gap-4")}>
+      {many && (
+        <ul aria-label="Photos" className="hidden max-h-[calc(100vh-8rem)] flex-col gap-2.5 overflow-y-auto pr-1 lg:flex">
           {images.map((image, i) => (
-            <Tab
-              key={image.id}
-              aria-label={`Photo ${i + 1}`}
-              className={({ selected }) =>
-                cn(
-                  "relative aspect-square border bg-[#ECEEEE]",
-                  selected ? "border-ink outline outline-2 outline-box" : "border-ink/30"
-                )
-              }
-            >
-              <NextImage fill src={image.url} alt="" sizes="10vw" className="object-cover" />
-            </Tab>
+            <li key={image.id}>
+              <button
+                type="button"
+                onClick={() => goTo(i)}
+                onPointerEnter={(e) => e.pointerType === "mouse" && goTo(i, true)}
+                aria-label={`Show photo ${i + 1} of ${count}`}
+                aria-current={index === i ? "true" : undefined}
+                className={cn(
+                  "relative block aspect-square w-full bg-[#ECEEEE] transition-[outline-color]",
+                  index === i ? "border-2 border-ink outline outline-2 outline-offset-1 outline-box" : "border border-ink/30 hover:border-ink"
+                )}
+              >
+                <NextImage fill src={image.url} alt="" sizes="88px" className="object-cover" />
+              </button>
+            </li>
           ))}
-        </TabList>
+        </ul>
       )}
-    </TabGroup>
+
+      <div className="relative">
+        <div
+          ref={ref}
+          onScroll={onScroll}
+          onKeyDown={many ? onKeyDown : undefined}
+          tabIndex={many ? 0 : undefined}
+          role={many ? "region" : undefined}
+          aria-roledescription={many ? "carousel" : undefined}
+          aria-label={many ? `${name} photos, use the arrow keys to move` : undefined}
+          className={cn(
+            "relative -mx-4 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain border-y border-ink bg-paper [scrollbar-width:none] focus-visible:outline-box sm:mx-0 sm:border [&::-webkit-scrollbar]:hidden",
+            many && "scroll-px-4 gap-2 px-4 sm:scroll-px-0 sm:gap-0 sm:px-0"
+          )}
+        >
+          {images.map((image, i) => (
+            <div
+              key={image.id}
+              data-slide
+              role={many ? "group" : undefined}
+              aria-roledescription={many ? "slide" : undefined}
+              aria-label={many ? `${i + 1} of ${count}` : undefined}
+              className={cn(
+                "relative aspect-square shrink-0 snap-start bg-[#ECEEEE]",
+                many ? "w-[88%] sm:w-full" : "w-full"
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                aria-label={`Open photo ${i + 1} full screen`}
+                className="group absolute inset-0 cursor-zoom-in"
+              >
+                <NextImage
+                  fill
+                  priority={i === 0}
+                  src={image.url}
+                  alt={alt(i)}
+                  sizes="(min-width: 1024px) 50vw, 90vw"
+                  className="object-cover"
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {many && <Counter index={index} count={count} className="pointer-events-none absolute bottom-4 left-0 sm:left-4" />}
+        {many && <ArrowButtons onPrev={() => goTo(index - 1)} onNext={() => goTo(index + 1)} className="absolute bottom-4 right-4 hidden sm:flex" />}
+        <button
+          type="button"
+          onClick={() => setViewing(index)}
+          aria-label="Open photos full screen"
+          className="absolute right-4 top-4 hidden h-10 items-center gap-2 border border-ink bg-paper px-3 text-sm font-semibold transition-colors hover:bg-box sm:flex"
+        >
+          <Maximize2 size={16} aria-hidden="true" />
+          Zoom
+        </button>
+
+        {many && (
+          <div className="mt-2.5 flex gap-1 sm:hidden" aria-hidden="true">
+            {images.map((image, i) => (
+              <span key={image.id} className={cn("h-[3px] flex-1 transition-colors", i === index ? "bg-ink" : "bg-ink/20")} />
+            ))}
+          </div>
+        )}
+        <p className="sr-only" aria-live="polite">
+          {many ? `Photo ${index + 1} of ${count}` : ""}
+        </p>
+      </div>
+
+      <Lightbox
+        images={images}
+        name={name}
+        startAt={viewing}
+        onClose={(last) => {
+          setViewing(null);
+          if (typeof last === "number" && last !== index) goTo(last, true);
+        }}
+      />
+    </div>
   );
 };
 
