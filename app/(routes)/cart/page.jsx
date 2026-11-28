@@ -12,7 +12,8 @@ import CartItem from "./components/cart-item";
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 /**
- * Checkout: the bag on the left, M-Pesa payment on the right.
+ * The bag and checkout: pairs on the left, the M-Pesa pay panel on the right
+ * (below on phones, with a pay bar fixed to the bottom of the screen).
  */
 const CartPage = () => {
   const [isMounted, setIsMounted] = useState(false);
@@ -49,8 +50,15 @@ const CartPage = () => {
   }
 
   return (
-    <Container className="pt-12">
-      <h1 className="width-extra text-display-lg font-black">Checkout</h1>
+    <Container className="pb-28 pt-8 sm:pt-12 lg:pb-0">
+      <div className="flex items-baseline gap-4">
+        <h1 className="width-extra text-[2.375rem] font-black leading-none tracking-tight sm:text-display-md">Your bag</h1>
+        {items.length > 0 && (
+          <p className="text-graphite sm:text-lg">
+            {items.length} {items.length === 1 ? "pair" : "pairs"}
+          </p>
+        )}
+      </div>
 
       {notice && (
         <p role="status" className="mt-6 max-w-3xl border-l-4 border-box bg-paper px-4 py-3 font-semibold">
@@ -60,8 +68,8 @@ const CartPage = () => {
 
       {/* One stable tree: Summary must stay mounted so the payment result
           survives the bag being cleared on success. */}
-      <div className="mt-10 grid items-start gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+      <div className="mt-6 grid items-start gap-6 sm:mt-9 lg:grid-cols-[minmax(0,1fr)_28.75rem] lg:gap-10">
+        <div>
           {items.length === 0 ? (
             <NoResults
               bare
@@ -70,14 +78,14 @@ const CartPage = () => {
               actionLabel="Shop by size"
             />
           ) : (
-            <ul className="space-y-4">
+            <ul className="border-t-2 border-ink">
               {items.map((item) => (
                 <CartItem key={item.id} data={item} />
               ))}
             </ul>
           )}
         </div>
-        <div className="lg:col-span-5">
+        <div className="lg:sticky lg:top-24">
           <Summary onPricesSynced={describeSync} />
         </div>
       </div>

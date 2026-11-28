@@ -1,70 +1,99 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { X, Plus, Minus } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 
 import BoxLabel from "@/components/ui/box-label";
 import useCart from "@/hooks/use-cart";
-import { formatKES } from "@/lib/format";
+import useMySize from "@/hooks/use-my-size";
+import { euSize, formatKES, localSize, sentenceCase } from "@/lib/format";
 import { ProductPropType } from "@/types";
 
+/**
+ * One pair in the bag, laid out like its shoebox end-label. Every listing is a
+ * single pair, so there is no quantity: only Remove. If the shopper saved a
+ * size, the row says whether this pair matches it, before they pay.
+ */
 const CartItem = ({ data }) => {
-  const { removeItem, incrementItem, decrementItem } = useCart();
-  const quantity = data.quantity || 1;
+  const removeItem = useCart((state) => state.removeItem);
+  const mySize = useMySize((state) => state.size);
+  const eu = euSize(data.size);
+  const fits = mySize && eu === mySize;
+
+  const fit = mySize && (
+    <p className="flex items-center gap-2 text-sm">
+      {fits ? (
+        <>
+          <Check size={16} strokeWidth={3} className="shrink-0 text-mpesa" aria-hidden="true" />
+          <span className="font-semibold">
+            <span className="sm:hidden">Your size</span>
+            <span className="hidden sm:inline">Fits your saved size, EU {mySize}</span>
+          </span>
+        </>
+      ) : (
+        <>
+          <AlertTriangle size={16} className="shrink-0 text-box" aria-hidden="true" />
+          <span>
+            <span className="sm:hidden">Not your size (EU {mySize})</span>
+            <span className="hidden sm:inline">Not your saved size (EU {mySize}). Check before you pay.</span>
+          </span>
+        </>
+      )}
+    </p>
+  );
 
   return (
-    <li className="flex gap-4 border border-ink bg-paper p-3 sm:gap-6">
-      <Link href={`/product/${data.id}`} className="relative aspect-square w-28 shrink-0 border border-ink bg-[#ECEEEE] sm:w-40">
-        <Image
-          fill
-          src={data.images?.[0]?.url || "/image.png"}
-          alt={data.name || ""}
-          sizes="160px"
-          className="object-cover"
-        />
+    <li className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3.5 border-b border-ink py-4 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto] sm:gap-6 sm:py-6">
+      <Link
+        href={`/product/${data.id}`}
+        className="relative aspect-square border border-ink bg-[#ECEEEE]"
+        aria-label={`${data.name}, EU ${eu}`}
+      >
+        <Image fill src={data.images?.[0]?.url || "/image.png"} alt="" sizes="(min-width: 640px) 168px, 104px" className="object-cover" />
+        {/* Phones: the size rides on the photo, since the full box label doesn't fit. */}
+        <span className="width-wide tabular absolute -bottom-px -left-px bg-ink px-1.5 py-0.5 text-[0.8125rem] font-black text-paper sm:hidden">
+          EU {eu}
+        </span>
       </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm capitalize text-graphite">{data.category?.name}</p>
-            <Link href={`/product/${data.id}`} className="product-name text-lg font-bold leading-snug hover:underline">
+      <div className="flex min-w-0 flex-col gap-1 sm:gap-2.5">
+        <div>
+          <p className="text-[0.8125rem] font-semibold capitalize text-graphite sm:text-sm">{data.category?.name}</p>
+          <div className="flex items-baseline justify-between gap-3">
+            <Link href={`/product/${data.id}`} className="product-name width-wide text-lg font-black leading-tight hover:underline sm:text-2xl">
               {data.name}
             </Link>
+            <span className="width-wide tabular shrink-0 font-black sm:hidden">{formatKES(Number(data.price))}</span>
           </div>
+        </div>
+        <p className="text-[0.8125rem] text-graphite sm:hidden">
+          {[localSize(data.size), sentenceCase(data.color?.name)].filter(Boolean).join(", ")}
+        </p>
+        <BoxLabel size={data.size} color={data.color} large className="hidden max-w-md sm:grid" />
+        <div className="mt-auto flex items-center justify-between gap-3 sm:mt-0">
+          {fit || <span />}
           <button
             type="button"
             onClick={() => removeItem(data.id)}
             aria-label={`Remove ${data.name}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center border border-ink hover:bg-ink hover:text-paper"
+            className="py-2.5 text-[0.8125rem] font-semibold underline underline-offset-4 hover:text-graphite sm:hidden"
           >
-            <X size={16} />
+            Remove
           </button>
         </div>
+      </div>
 
-        <BoxLabel size={data.size} color={data.color} className="mt-3 hidden max-w-sm sm:grid" />
-
-        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-          <div className="flex items-center border border-ink">
-            <button
-              type="button"
-              onClick={() => decrementItem(data.id)}
-              aria-label={quantity === 1 ? `Remove ${data.name}` : "One fewer"}
-              className="flex h-9 w-9 items-center justify-center hover:bg-concrete"
-            >
-              <Minus size={14} />
-            </button>
-            <span className="tabular w-8 text-center font-bold" aria-live="polite">{quantity}</span>
-            <button
-              type="button"
-              onClick={() => incrementItem(data.id)}
-              aria-label="One more"
-              className="flex h-9 w-9 items-center justify-center hover:bg-concrete"
-            >
-              <Plus size={14} />
-            </button>
-          </div>
-          <p className="tabular text-lg font-bold">{formatKES(Number(data.price) * quantity)}</p>
-        </div>
+      <div className="hidden flex-col items-end justify-between sm:flex">
+        <p className="width-wide tabular text-[1.375rem] font-black">{formatKES(Number(data.price))}</p>
+        <button
+          type="button"
+          onClick={() => removeItem(data.id)}
+          aria-label={`Remove ${data.name}`}
+          className="py-2 text-sm font-semibold underline underline-offset-4 hover:text-graphite"
+        >
+          Remove
+        </button>
       </div>
     </li>
   );

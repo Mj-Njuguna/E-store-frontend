@@ -3,11 +3,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useAuth, SignInButton } from "@clerk/nextjs";
-import { CheckCircle2, Smartphone, XCircle } from "lucide-react";
+import { Check, XCircle } from "lucide-react";
 
 import Button from "@/components/ui/button";
 import useCart, { selectTotalCents } from "@/hooks/use-cart";
 import { formatKES } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 // How often to poll for payment status (ms)
 const POLL_INTERVAL = 4000;
@@ -82,6 +83,7 @@ export default function Summary({ onPricesSynced }) {
   const [submitting, setSubmitting] = useState(false);
 
   const pollTimer = useRef(null);
+  const phoneRef = useRef(null);
   const pollStart = useRef(null);
 
   const totalDue = Math.ceil(totalCents / 100);
@@ -175,6 +177,9 @@ export default function Summary({ onPricesSynced }) {
     const normalised = normalisePhone(phone);
     if (!normalised) {
       setPhoneError("Enter a Safaricom number like 0712 345 678.");
+      // The phone pay bar submits from the bottom of the screen: bring the field into view.
+      phoneRef.current?.focus();
+      phoneRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
 
@@ -194,7 +199,8 @@ export default function Summary({ onPricesSynced }) {
           // Only used by the backend to detect price changes; it charges its own total.
           amount: totalDue,
           userId,
-          items: items.map((item) => ({ id: item.id, quantity: item.quantity || 1 })),
+          // One pair per listing.
+          items: items.map((item) => ({ id: item.id, quantity: 1 })),
         }),
       });
       const data = await readBody(res);
@@ -233,33 +239,49 @@ export default function Summary({ onPricesSynced }) {
     setPhoneError("");
   };
 
-  const panel = "border border-ink bg-paper p-6 lg:sticky lg:top-24";
+  const panel = "border-2 border-ink bg-paper";
+  const count = items.length;
+  const pairs = `${count} ${count === 1 ? "pair" : "pairs"}`;
 
   if (step === STEPS.PENDING) {
     const progress = 1 - secondsLeft / (POLL_TIMEOUT / 1000);
     const mm = Math.floor(secondsLeft / 60);
     const ss = String(secondsLeft % 60).padStart(2, "0");
     return (
-      <section aria-live="polite" className={panel}>
-        <Smartphone size={36} aria-hidden="true" />
-        <h2 className="width-wide mt-4 text-2xl font-black">Check your phone</h2>
+      <section aria-live="polite" className={cn(panel, "p-6")}>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="width-wide text-2xl font-black">Check your phone</h2>
+          <span className="width-wide tabular text-xl font-black" aria-hidden="true">
+            {mm}:{ss}
+          </span>
+        </div>
         <p className="mt-2">
-          We sent a payment prompt for <span className="tabular font-bold">{formatKES(paidAmount)}</span> to{" "}
+          We sent a prompt for <span className="tabular font-bold">{formatKES(paidAmount)}</span> to{" "}
           <span className="tabular font-bold">{phone}</span>.
         </p>
-        <ol className="mt-5 space-y-2 text-[0.9375rem]">
-          <li><span className="font-bold">1.</span> Unlock your phone and open the M-Pesa prompt.</li>
-          <li><span className="font-bold">2.</span> Enter your M-Pesa PIN and confirm.</li>
-        </ol>
-        <div className="mt-6">
-          <div className="h-2 w-full border border-ink bg-concrete" aria-hidden="true">
-            <div className="h-full bg-box transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <p className="tabular mt-2 text-sm text-graphite">
-            Waiting for your PIN. The prompt expires in {mm}:{ss}.
-          </p>
+        <div className="mt-5 h-2 w-full border border-ink bg-concrete" aria-hidden="true">
+          <div className="h-full bg-box transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
         </div>
-        <button type="button" onClick={reset} className="mt-6 text-sm font-semibold underline underline-offset-4">
+        <ol className="mt-5 space-y-2.5">
+          <li className="flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center bg-ink text-paper">
+              <Check size={15} strokeWidth={3} aria-hidden="true" />
+            </span>
+            Prompt sent
+          </li>
+          <li className="flex items-center gap-3 font-bold">
+            <span className="flex h-7 w-7 items-center justify-center border-2 border-ink font-black">2</span>
+            Enter your M-Pesa PIN on your phone
+          </li>
+          <li className="flex items-center gap-3 text-graphite">
+            <span className="flex h-7 w-7 items-center justify-center border border-rule">3</span>
+            Order placed
+          </li>
+        </ol>
+        <p className="tabular mt-4 text-sm text-graphite">
+          The prompt expires in {mm}:{ss}. Nothing is charged until you enter your PIN.
+        </p>
+        <button type="button" onClick={reset} className="mt-5 py-1 text-sm font-semibold underline underline-offset-4">
           I didn&apos;t get a prompt
         </button>
       </section>
@@ -269,106 +291,139 @@ export default function Summary({ onPricesSynced }) {
   if (step === STEPS.SUCCESS) {
     return (
       <section aria-live="polite" className={panel}>
-        <CheckCircle2 size={36} className="text-mpesa" aria-hidden="true" />
-        <h2 className="width-wide mt-4 text-2xl font-black">Payment received</h2>
-        <p className="mt-2">
-          You paid <span className="tabular font-bold">{formatKES(paidAmount)}</span> with M-Pesa. Your order is placed.
-        </p>
-        {receipt && (
-          <p className="mt-4 border border-ink px-4 py-3">
-            <span className="block text-sm text-graphite">M-Pesa receipt</span>
-            <span className="tabular text-lg font-bold">{receipt}</span>
+        <div className="p-6">
+          <span className="flex h-11 w-11 items-center justify-center bg-mpesa text-paper">
+            <Check size={24} strokeWidth={3} aria-hidden="true" />
+          </span>
+          <h2 className="width-wide mt-4 text-2xl font-black">Paid. Your order is placed.</h2>
+          <p className="mt-2">
+            You paid <span className="tabular font-bold">{formatKES(paidAmount)}</span> with M-Pesa.
           </p>
+        </div>
+        {receipt && (
+          <div className="border-y border-ink px-6 py-3">
+            <p className="text-sm text-graphite">M-Pesa receipt</p>
+            <p className="width-wide tabular text-xl font-black">{receipt}</p>
+          </div>
         )}
-        <p className="mt-4 text-sm text-graphite">You&apos;ll also get an M-Pesa confirmation SMS.</p>
-        <Link href="/" className="mt-6 inline-flex border border-ink bg-box px-6 py-3.5 font-bold hover:bg-ink hover:text-paper">
-          Keep shopping
-        </Link>
+        <div className="p-6">
+          <p className="text-sm text-graphite">You&apos;ll also get an M-Pesa confirmation SMS.</p>
+          <Link
+            href="/"
+            className="mt-4 flex h-[3.25rem] items-center justify-center border border-ink bg-box font-bold transition-colors hover:bg-ink hover:text-paper"
+          >
+            Keep shopping
+          </Link>
+        </div>
       </section>
     );
   }
 
   if (step === STEPS.FAILED) {
     return (
-      <section aria-live="polite" className={panel}>
+      <section aria-live="polite" className={cn(panel, "p-6")}>
         <XCircle size={36} className="text-box" aria-hidden="true" />
         <h2 className="width-wide mt-4 text-2xl font-black">Payment not completed</h2>
         <p className="mt-2">{statusMessage}</p>
-        <Button onClick={reset} variant="ink" className="mt-6">Try again</Button>
+        <Button onClick={reset} variant="ink" className="mt-6 w-full">Try again</Button>
       </section>
     );
   }
 
   // Idle with nothing to pay for: the page shows the empty-bag state instead.
-  if (items.length === 0) return null;
+  if (count === 0) return null;
+
+  const payLabel = submitting ? "Sending prompt…" : `Pay ${formatKES(totalDue)} with M-Pesa`;
+  const steps = ["We send a prompt to your phone", "Enter your M-Pesa PIN", "Order placed, receipt here and by SMS"];
 
   // Idle
   return (
-    <section aria-labelledby="summary-title" className={panel}>
-      <h2 id="summary-title" className="text-xl font-bold">Order summary</h2>
-
-      <dl className="mt-4 space-y-2 text-[0.9375rem]">
-        {items.map((item) => (
-          <div key={item.id} className="flex justify-between gap-4">
-            <dt className="product-name min-w-0 truncate">
-              {item.name}
-              {(item.quantity || 1) > 1 && <span className="tabular ml-1 text-graphite">×{item.quantity}</span>}
-            </dt>
-            <dd className="tabular shrink-0">{formatKES(Number(item.price) * (item.quantity || 1))}</dd>
+    <>
+      <section aria-labelledby="summary-title" className={panel}>
+        <div className="p-5 sm:p-6">
+          <h2 id="summary-title" className="sr-only">Payment</h2>
+          <div className="hidden justify-between text-[0.9375rem] lg:flex">
+            <span>{pairs}</span>
+            <span className="tabular">{formatKES(totalCents / 100)}</span>
           </div>
-        ))}
-      </dl>
-
-      <div className="mt-4 flex items-baseline justify-between border-t border-ink pt-4">
-        <span className="font-semibold">Total</span>
-        <span className="width-wide tabular text-3xl font-black">{formatKES(totalCents / 100)}</span>
-      </div>
-      {totalCents % 100 !== 0 && (
-        <p className="mt-1 text-right text-sm text-graphite">M-Pesa charges whole shillings: {formatKES(totalDue)}</p>
-      )}
-
-      {statusMessage && (
-        <p role="status" className="mt-4 border-l-4 border-box bg-concrete px-3 py-2 text-sm">
-          {statusMessage}
-        </p>
-      )}
-
-      {userId ? (
-        <form onSubmit={onCheckout} className="mt-6" noValidate>
-          <label htmlFor="mpesa-phone" className="block font-semibold">M-Pesa number</label>
-          <input
-            id="mpesa-phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => {
-              setPhone(e.target.value);
-              setPhoneError("");
-            }}
-            placeholder="0712 345 678"
-            aria-invalid={Boolean(phoneError)}
-            aria-describedby={phoneError ? "mpesa-phone-error" : "mpesa-phone-hint"}
-            className="tabular mt-2 w-full border border-ink bg-paper px-4 py-3 text-lg placeholder:text-graphite/70 focus:outline-none focus-visible:outline-box aria-[invalid=true]:border-box aria-[invalid=true]:bg-box/10"
-          />
-          {phoneError ? (
-            <p id="mpesa-phone-error" className="mt-2 text-sm font-semibold">{phoneError}</p>
-          ) : (
-            <p id="mpesa-phone-hint" className="mt-2 text-sm text-graphite">The payment prompt goes to this number.</p>
+          <div className="flex items-baseline justify-between lg:mt-3.5 lg:border-t lg:border-ink lg:pt-3.5">
+            <span className="font-bold">To pay</span>
+            <span className="width-wide tabular text-3xl font-black leading-none sm:text-[2.5rem]">{formatKES(totalCents / 100)}</span>
+          </div>
+          {totalCents % 100 !== 0 && (
+            <p className="mt-1 text-right text-sm text-graphite">M-Pesa charges whole shillings: {formatKES(totalDue)}</p>
           )}
 
-          <Button type="submit" variant="mpesa" disabled={items.length === 0 || submitting} className="mt-5 w-full">
-            {submitting ? "Sending prompt…" : `Pay ${formatKES(totalDue)} with M-Pesa`}
-          </Button>
-        </form>
-      ) : (
-        <div className="mt-6">
-          <p className="text-graphite">Sign in to pay. Your bag is kept when you sign in.</p>
-          <SignInButton mode="modal">
-            <Button variant="ink" className="mt-4 w-full">Sign in to pay</Button>
-          </SignInButton>
+          {statusMessage && (
+            <p role="status" className="mt-4 border-l-4 border-box bg-concrete px-3 py-2 text-sm">
+              {statusMessage}
+            </p>
+          )}
+
+          {userId ? (
+            <form id="mpesa-form" onSubmit={onCheckout} className="mt-5" noValidate>
+              <label htmlFor="mpesa-phone" className="block font-bold">M-Pesa number</label>
+              <input
+                id="mpesa-phone"
+                ref={phoneRef}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setPhoneError("");
+                }}
+                placeholder="0712 345 678"
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby={phoneError ? "mpesa-phone-error" : "mpesa-phone-hint"}
+                className="tabular mt-2 h-[3.25rem] w-full border border-ink bg-paper px-4 text-lg placeholder:text-graphite/70 focus:outline-none focus-visible:outline-box aria-[invalid=true]:border-box aria-[invalid=true]:bg-box/10"
+              />
+              {phoneError ? (
+                <p id="mpesa-phone-error" className="mt-2 text-sm font-semibold">{phoneError}</p>
+              ) : (
+                <p id="mpesa-phone-hint" className="mt-2 text-sm text-graphite">We send the payment prompt to this number.</p>
+              )}
+              <Button type="submit" variant="mpesa" disabled={submitting} className="mt-4 hidden w-full lg:flex">
+                {payLabel}
+              </Button>
+            </form>
+          ) : (
+            <div className="mt-5">
+              <p className="text-graphite">Sign in to pay. Your bag is kept when you sign in.</p>
+              <SignInButton mode="modal">
+                <Button variant="ink" className="mt-4 hidden w-full lg:flex">Sign in to pay</Button>
+              </SignInButton>
+            </div>
+          )}
         </div>
-      )}
-    </section>
+
+        <ol aria-label="How paying works" className="grid grid-cols-3 gap-3 border-t border-ink bg-concrete px-5 py-4 sm:px-6">
+          {steps.map((text, i) => (
+            <li key={text} className="flex flex-col gap-1">
+              <span className="width-extra text-xl font-black leading-none" aria-hidden="true">{i + 1}</span>
+              <span className="text-[0.8125rem] leading-snug">{text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Phones and tablets: the total and the pay action stay in reach. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink bg-paper px-4 py-3 lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-graphite">To pay, {pairs}</p>
+          <p className="width-wide tabular text-[1.375rem] font-black leading-tight">{formatKES(totalDue)}</p>
+        </div>
+        {userId ? (
+          <Button type="submit" form="mpesa-form" variant="mpesa" disabled={submitting} className="px-5 py-3.5">
+            {submitting ? "Sending…" : "Pay with M-Pesa"}
+          </Button>
+        ) : (
+          <SignInButton mode="modal">
+            <Button variant="ink" className="px-5 py-3.5">Sign in to pay</Button>
+          </SignInButton>
+        )}
+      </div>
+    </>
   );
 }

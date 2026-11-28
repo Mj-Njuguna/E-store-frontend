@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Minus, Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import Button from "@/components/ui/button";
 import useCart, { selectItemCount, selectTotalCents } from "@/hooks/use-cart";
@@ -19,7 +19,7 @@ const CartDrawer = () => {
   const items = useCart((state) => state.items);
   const count = useCart(selectItemCount);
   const totalCents = useCart(selectTotalCents);
-  const { incrementItem, decrementItem, removeItem } = useCart();
+  const removeItem = useCart((state) => state.removeItem);
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
@@ -34,7 +34,7 @@ const CartDrawer = () => {
         >
           <div className="flex items-center justify-between border-b border-ink px-5 py-4">
             <DialogTitle className="width-wide text-xl font-black">
-              Your bag <span className="tabular font-semibold text-graphite">({count})</span>
+              Your bag <span className="tabular font-semibold text-graphite">({count} {count === 1 ? "pair" : "pairs"})</span>
             </DialogTitle>
             <button
               type="button"
@@ -56,7 +56,6 @@ const CartDrawer = () => {
             <>
               <ul className="flex-1 divide-y divide-ink/15 overflow-y-auto px-5">
                 {items.map((item) => {
-                  const quantity = item.quantity || 1;
                   return (
                     <li key={item.id} className="flex gap-4 py-4">
                       <Link
@@ -73,44 +72,21 @@ const CartDrawer = () => {
                         />
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="product-name font-bold leading-snug">{item.name}</p>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.id)}
-                            aria-label={`Remove ${item.name}`}
-                            className="text-graphite hover:text-ink"
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
+                        <p className="product-name font-bold leading-snug">{item.name}</p>
                         <p className="tabular mt-0.5 text-sm text-graphite">
                           EU {euSize(item.size)}
                           <span className="ml-3 capitalize">{item.color?.name}</span>
                         </p>
                         <div className="mt-auto flex items-center justify-between pt-2">
-                          <div className="flex items-center border border-ink bg-paper">
-                            <button
-                              type="button"
-                              onClick={() => decrementItem(item.id)}
-                              aria-label={quantity === 1 ? `Remove ${item.name}` : "One fewer"}
-                              className="flex h-8 w-8 items-center justify-center hover:bg-concrete"
-                            >
-                              <Minus size={14} />
-                            </button>
-                            <span className="tabular w-7 text-center text-sm font-bold" aria-live="polite">
-                              {quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => incrementItem(item.id)}
-                              aria-label="One more"
-                              className="flex h-8 w-8 items-center justify-center hover:bg-concrete"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                          <p className="tabular font-semibold">{formatKES(Number(item.price) * quantity)}</p>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.id)}
+                            aria-label={`Remove ${item.name}`}
+                            className="py-1 text-sm font-semibold underline underline-offset-4 hover:text-graphite"
+                          >
+                            Remove
+                          </button>
+                          <p className="tabular font-semibold">{formatKES(Number(item.price))}</p>
                         </div>
                       </div>
                     </li>
