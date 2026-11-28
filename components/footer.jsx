@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import BrandMark from "@/components/brand-mark";
+import StoreLogo from "@/components/store-logo";
 import Container from "@/components/ui/container";
 import getCategories from "@/actions/get-categories";
 
@@ -14,7 +14,7 @@ const Footer = async ({ store }) => {
     <footer className="mt-24 border-t border-ink bg-ink text-paper">
       <Container className="grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <BrandMark store={store} inverted className="text-display-md" />
+          <StoreLogo store={store} tone="dark" base={34} className="max-w-full" />
           <p className="mt-4 max-w-sm text-paper/70">
             Sneakers listed by EU size. Pay with M-Pesa: you confirm the payment on your phone with your PIN.
           </p>

@@ -2,12 +2,15 @@
  * Store-wide settings the admin controls: branding, home page, catalog, announcement.
  * Falls back to defaults if the backend is unreachable or predates /storefront.
  */
+import { normalizeLogo } from "@/lib/logo";
+
 const URL = `${process.env.NEXT_PUBLIC_API_URL}/storefront`;
 
 export const DEFAULT_STOREFRONT = {
   name: "E-Shop",
   logoUrl: "",
   faviconUrl: "",
+  logo: normalizeLogo({}, "E-Shop"),
   hero: { title: "", text: "" },
   sections: ["size", "brands", "pay"],
   catalog: { defaultSort: "featured", pageSize: 12, showSoldOut: false },
@@ -24,10 +27,12 @@ const getStorefront = async () => {
     const res = await fetch(URL, { next: { revalidate: 60, tags: ["storefront"] } });
     if (!res.ok) return DEFAULT_STOREFRONT;
     const data = await res.json();
+    const name = data.name || DEFAULT_STOREFRONT.name;
     return {
       ...DEFAULT_STOREFRONT,
       ...data,
-      name: data.name || DEFAULT_STOREFRONT.name,
+      name,
+      logo: normalizeLogo(data, name),
       hero: { ...DEFAULT_STOREFRONT.hero, ...(data.hero ?? {}) },
       catalog: { ...DEFAULT_STOREFRONT.catalog, ...(data.catalog ?? {}) },
       announcement: { ...DEFAULT_STOREFRONT.announcement, ...(data.announcement ?? {}) },

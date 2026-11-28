@@ -27,7 +27,8 @@ export async function generateMetadata() {
       template: `%s | ${store.name}`,
     },
     description: "Nike and Adidas pairs listed by EU size. Pay with M-Pesa on your phone.",
-    ...(store.faviconUrl ? { icons: { icon: store.faviconUrl } } : {}),
+    // Uploaded icon, else one cut from the uploaded symbol, else drawn from the logo style.
+    icons: { icon: store.faviconUrl || store.logo.iconUrl || "/brand-icon" },
   };
 }
 

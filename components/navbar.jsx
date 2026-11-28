@@ -4,7 +4,7 @@ import { SignInButton, UserButton } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import PropTypes from "prop-types";
 
-import BrandMark from "@/components/brand-mark";
+import StoreLogo from "@/components/store-logo";
 import Container from "@/components/ui/container";
 import NavbarActions from "@/components/navbar-actions";
 import SearchBox from "@/components/search/search-box";
@@ -18,8 +18,8 @@ const Navbar = ({ userId, categories, store }) => {
     <header className="sticky top-0 z-30 border-b border-ink bg-concrete/95 backdrop-blur supports-[backdrop-filter]:bg-concrete/80">
       <Container>
         <div className="flex h-16 items-center gap-4 lg:gap-8">
-          <Link href="/" aria-label={`${store.name} home`} className="shrink-0 text-xl">
-            <BrandMark store={store} />
+          <Link href="/" aria-label={`${store.name} home`} className="flex min-w-0 shrink items-center">
+            <StoreLogo store={store} compact priority className="max-w-[46vw] sm:max-w-[18rem]" />
           </Link>
 
           <nav aria-label="Brands" className="hidden items-center gap-6 lg:flex">
