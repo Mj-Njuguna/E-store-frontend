@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import Container from "@/components/ui/container";
@@ -36,27 +37,40 @@ export default async function CategoryPage({ params, searchParams }) {
   }
 
   const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
-  // The brand comes from the path, not a filter chip.
+  // The brand comes from the path, not a filter.
   delete current.category;
-  const catalog = await getCatalog({ ...query, category: categoryId });
-  const brandTotal = catalog.facets.categories.find((c) => c.id === categoryId)?.count ?? catalog.total;
+  const [catalog, brandOnly] = await Promise.all([
+    getCatalog({ ...query, category: categoryId }),
+    getCatalog({ category: categoryId, limit: 0 }),
+  ]);
+  const brandTotal = brandOnly.total;
+  const banner = category.billboard?.imageUrl;
 
   return (
     <>
-      <section className="border-b border-ink">
-        <Container className="pb-8 pt-12">
-          <h1 className="width-extra text-display-xl font-black capitalize">{category.name}</h1>
-          <p className="tabular mt-3 text-lg text-graphite">
-            {brandTotal} {brandTotal === 1 ? "pair" : "pairs"} for sale
-          </p>
+      {banner && (
+        <Container className="pt-6">
+          {/* The billboard is imagery only: its name is an internal label. */}
+          <div className="relative aspect-[16/9] overflow-hidden border border-ink bg-[#ECEEEE] sm:aspect-[3/1]">
+            <Image src={banner} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className="object-cover" />
+          </div>
         </Container>
-      </section>
+      )}
 
-      <Container className="pt-8">
+      <Container className="pb-8 pt-10">
+        <h1 className="width-extra text-display-xl font-black capitalize">{category.name}</h1>
+        <p className="tabular mt-3 text-lg text-graphite">
+          {brandTotal} {brandTotal === 1 ? "pair" : "pairs"} for sale
+        </p>
+      </Container>
+
+      <Container>
         <CatalogView
           catalog={catalog}
           basePath={`/category/${categoryId}`}
           current={current}
+          fixed={{ category: categoryId }}
+          hidden={["category"]}
           defaultSort={store.catalog.defaultSort}
           pageSize={store.catalog.pageSize}
           emptyState={

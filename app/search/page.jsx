@@ -38,9 +38,9 @@ export default async function SearchPage({ searchParams }) {
               current={current}
               defaultSort={store.catalog.defaultSort}
               pageSize={store.catalog.pageSize}
-              showBrandFacet
+              fixed={{ q: current.q }}
               emptyState={
-                catalog.total === 0 && !current.size && !current.color && !current.category ? (
+                catalog.total === 0 && !current.size && !current.color && !current.category && !current.minPrice && !current.maxPrice ? (
                   <NoResults
                     bare
                     title="No pairs match that search."

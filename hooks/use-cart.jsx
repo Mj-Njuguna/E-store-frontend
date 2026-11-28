@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 import useCartDrawer from "@/hooks/use-cart-drawer";
 
@@ -94,7 +94,7 @@ const useCart = create(
     {
       name: "cart-storage",
       // Use user ID in storage key to separate cart data by user
-      getStorage: () => ({
+      storage: createJSONStorage(() => ({
         setItem: (name, value) => {
           const key = `${name}-${userKey()}`;
           return localStorage.setItem(key, value);
@@ -107,7 +107,7 @@ const useCart = create(
           const key = `${name}-${userKey()}`;
           return localStorage.removeItem(key);
         },
-      }),
+      })),
     }
   )
 );
