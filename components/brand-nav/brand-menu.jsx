@@ -8,10 +8,9 @@ import PropTypes from "prop-types";
 
 import { BRAND_FILTER_FROM, BrandPreview, BrandShape, sortBrands } from "@/components/brand-nav/brand-panel";
 import { loadBrandDetails } from "@/hooks/use-brand-details";
+import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
 
-/** Up to this many brands sit in the header one by one; more collapse into one "Brands" panel. */
-export const INLINE_MAX = 4;
 const OPEN_DELAY = 120;
 const CLOSE_DELAY = 220;
 
@@ -96,10 +95,11 @@ const Directory = ({ brands, currentId, onNavigate }) => {
 Directory.propTypes = { brands: PropTypes.arrayOf(BrandShape).isRequired, currentId: PropTypes.string, onNavigate: PropTypes.func };
 
 /**
- * Desktop brand navigation (lg and up). Up to INLINE_MAX brands get a button each;
- * more collapse into one "Brands" button with an A-Z panel. Panels open on click,
- * Enter or Space, and on hover for mouse users; Escape, an outside click or a
- * page change closes them. The panel is positioned against the sticky <header>.
+ * Desktop shop navigation (lg and up): Male, Female and Kids links, then one
+ * "Brand" button whose panel lists every brand A-Z with a preview of the one
+ * hovered. The panel opens on click, Enter or Space, and on hover for mouse
+ * users; Escape, an outside click or a page change closes it. It is
+ * positioned against the sticky <header>.
  */
 const BrandMenu = ({ brands }) => {
   const [openId, setOpenId] = useState(null);
@@ -108,7 +108,6 @@ const BrandMenu = ({ brands }) => {
   const timer = useRef(null);
   const buttons = useRef({});
   const baseId = useId();
-  const inline = brands.length <= INLINE_MAX;
   const currentId = brands.find((b) => pathname === `/category/${b.id}`)?.id;
 
   const clear = () => clearTimeout(timer.current);
@@ -139,22 +138,37 @@ const BrandMenu = ({ brands }) => {
   }, [openId, close]);
   useEffect(() => clear, []);
 
-  // A few brands: warm their details once the page is idle, so panels open filled.
+  // A few brands: warm their details once the page is idle, so the preview opens filled.
   useEffect(() => {
-    if (!inline) return undefined;
+    if (brands.length > 4) return undefined;
     const warm = () => brands.forEach((b) => b.total > 0 && loadBrandDetails(b.id).catch(() => {}));
     const id = window.requestIdleCallback ? window.requestIdleCallback(warm) : setTimeout(warm, 1500);
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, [inline, brands]);
+  }, [brands]);
 
   const mouse = (e) => e.pointerType === "mouse";
-  const triggers = inline ? brands.map((b) => ({ id: b.id, label: b.name, active: b.id === currentId })) : [{ id: "all", label: "Brands", active: Boolean(currentId) }];
-  const openBrand = inline && brands.find((b) => b.id === openId);
+  const triggers = [{ id: "all", label: "Brand", active: Boolean(currentId) }];
 
   return (
     <div ref={rootRef} className="hidden self-stretch lg:flex" onPointerLeave={(e) => mouse(e) && later(close, CLOSE_DELAY)}>
-      <nav aria-label="Brands" className="flex items-stretch">
+      <nav aria-label="Shop" className="flex items-stretch">
         <ul className="flex items-stretch">
+          {GENDERS.map((g) => {
+            const href = genderPath(g.value);
+            const active = pathname === href;
+            return (
+              <li key={g.value} className="flex">
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  onPointerEnter={(e) => mouse(e) && openId && later(close, 0)}
+                  className={triggerClass(false, active)}
+                >
+                  {g.label}
+                </Link>
+              </li>
+            );
+          })}
           {triggers.map((t) => {
             const expanded = openId === t.id;
             return (
@@ -181,16 +195,12 @@ const BrandMenu = ({ brands }) => {
         <div
           id={`${baseId}-panel`}
           role="region"
-          aria-label={openBrand ? `${openBrand.name} pairs` : "All brands"}
+          aria-label="All brands"
           onPointerEnter={(e) => mouse(e) && clear()}
           className="absolute inset-x-0 top-full z-40 border-b-2 border-ink bg-paper shadow-[0_24px_0_0_rgba(0,0,0,0.12)]"
         >
           <div className="mx-auto w-full max-w-page px-10">
-            {openBrand ? (
-              <BrandPreview key={openBrand.id} brand={openBrand} layout="wide" onNavigate={close} />
-            ) : (
-              <Directory brands={brands} currentId={currentId} onNavigate={close} />
-            )}
+            <Directory brands={brands} currentId={currentId} onNavigate={close} />
           </div>
         </div>
       )}

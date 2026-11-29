@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import PropTypes from "prop-types";
 
 import { formatKES, sentenceCase } from "@/lib/format";
+import { genderLabel } from "@/lib/gender";
 import { cn } from "@/lib/utils";
 
 const Group = ({ title, summary, children, defaultOpen = true }) => {
@@ -110,43 +111,71 @@ PriceRange.propTypes = {
   onCommit: PropTypes.func.isRequired,
 };
 
+/** Square checkboxes with counts. Options that would return nothing are disabled unless selected. */
+const CheckList = ({ options, selected, onToggle, capitalize }) => (
+  <ul className="space-y-1">
+    {options.map((o) => {
+      const checked = selected.includes(o.id);
+      const disabled = !checked && o.count === 0;
+      return (
+        <li key={o.id}>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={checked}
+            disabled={disabled}
+            onClick={() => onToggle(o.id)}
+            className="flex w-full items-center gap-3 py-1.5 text-left disabled:opacity-40"
+          >
+            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center border border-ink", checked ? "bg-ink text-paper" : "bg-paper")}>
+              {checked && <Check size={14} strokeWidth={3} />}
+            </span>
+            <span className={cn("flex-1", capitalize && "capitalize")}>{o.name}</span>
+            <span className="tabular text-sm text-graphite">{o.count}</span>
+          </button>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+CheckList.propTypes = {
+  options: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, name: PropTypes.string, count: PropTypes.number })).isRequired,
+  selected: PropTypes.arrayOf(PropTypes.string).isRequired,
+  onToggle: PropTypes.func.isRequired,
+  capitalize: PropTypes.bool,
+};
+
 /**
- * Brand, size, colour and price filters. Values that would return nothing
+ * Gender, brand, size, colour and price filters. Values that would return nothing
  * are disabled (unless already selected), and counts show what each adds.
- * `selection`: { category: string[], size: string[], color: string[], minPrice, maxPrice }
+ * `selection`: { gender: string[], category: string[], size: string[], color: string[], minPrice, maxPrice }
  */
 const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => {
+  const genders = facets.genders ?? [];
   const sizeCounts = facets.sizeCounts ?? facets.sizes.map((value) => ({ value, count: 1 }));
   const price = facets.price;
 
   return (
     <div>
+      {!hidden.includes("gender") && genders.length > 0 && (
+        <Group title="Gender" summary={selection.gender.length ? selection.gender.map(genderLabel).join(", ") : undefined}>
+          <CheckList
+            options={genders.map((g) => ({ id: g.value, name: g.name, count: g.count }))}
+            selected={selection.gender}
+            onToggle={(id) => onToggle("gender", id)}
+          />
+        </Group>
+      )}
+
       {!hidden.includes("category") && facets.categories.length > 1 && (
         <Group title="Brand" summary={selection.category.length ? `${selection.category.length} selected` : undefined}>
-          <ul className="space-y-1">
-            {facets.categories.map((c) => {
-              const checked = selection.category.includes(c.id);
-              const disabled = !checked && c.count === 0;
-              return (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    disabled={disabled}
-                    onClick={() => onToggle("category", c.id)}
-                    className="flex w-full items-center gap-3 py-1.5 text-left disabled:opacity-40"
-                  >
-                    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center border border-ink", checked ? "bg-ink text-paper" : "bg-paper")}>
-                      {checked && <Check size={14} strokeWidth={3} />}
-                    </span>
-                    <span className="flex-1 capitalize">{c.name}</span>
-                    <span className="tabular text-sm text-graphite">{c.count}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <CheckList
+            options={facets.categories}
+            selected={selection.category}
+            onToggle={(id) => onToggle("category", id)}
+            capitalize
+          />
         </Group>
       )}
 
