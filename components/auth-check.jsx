@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@clerk/nextjs";
-import useCart from "@/hooks/use-cart";
+import useCart, { lineKeyOf } from "@/hooks/use-cart";
 
 /**
  * Authentication check component
@@ -36,7 +36,8 @@ const AuthCheck = () => {
         // Merge carts: Add items from anonymous cart that aren't in user cart
         const mergedItems = [...userItems];
         anonymousItems.forEach((anonymousItem) => {
-          if (!mergedItems.some((item) => item.id === anonymousItem.id)) {
+          // One line per product and size.
+          if (!mergedItems.some((item) => lineKeyOf(item) === lineKeyOf(anonymousItem))) {
             mergedItems.push(anonymousItem);
           }
         });

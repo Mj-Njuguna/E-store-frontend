@@ -7,9 +7,12 @@ import { euSize, localSize, sentenceCase } from "@/lib/format";
  * The shoebox end-label: EU size large, the regional size and colour beside it.
  * It carries the facts a sneaker buyer checks first, in the format they already know.
  */
-const BoxLabel = ({ size, color, large = false, className }) => {
-  const eu = euSize(size);
-  const regional = localSize(size);
+const BoxLabel = ({ size, sizes, color, large = false, className }) => {
+  // Several sizes in stock: the EU slot shows the range, the size slot how many.
+  const many = Array.isArray(sizes) && sizes.length > 1;
+  const sorted = many ? [...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)) : [];
+  const eu = many ? `${sorted[0]}–${sorted[sorted.length - 1]}` : euSize(size);
+  const regional = many ? `${sizes.length} sizes` : localSize(size);
 
   return (
     <dl
@@ -24,8 +27,8 @@ const BoxLabel = ({ size, color, large = false, className }) => {
         <dt className="text-[0.6875rem] leading-none text-graphite">EU</dt>
         <dd
           className={cn(
-            "width-extra tabular font-black leading-none",
-            large ? "mt-1 text-5xl" : "mt-0.5 text-[1.75rem]"
+            "width-extra tabular whitespace-nowrap font-black leading-none",
+            large ? (many ? "mt-2 text-4xl" : "mt-1 text-5xl") : many ? "mt-1.5 text-[1.0625rem] sm:text-[1.25rem]" : "mt-0.5 text-[1.75rem]"
           )}
         >
           {eu || "—"}
@@ -59,6 +62,8 @@ const BoxLabel = ({ size, color, large = false, className }) => {
 
 BoxLabel.propTypes = {
   size: PropTypes.object,
+  /** EU sizes in stock; more than one shows a range instead of `size`. */
+  sizes: PropTypes.arrayOf(PropTypes.string),
   color: PropTypes.object,
   large: PropTypes.bool,
   className: PropTypes.string,

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Container from "@/components/ui/container";
 import NoResults from "@/components/ui/no-results";
-import useCart from "@/hooks/use-cart";
+import useCart, { lineKeyOf, selectItemCount } from "@/hooks/use-cart";
 
 import Summary from "./components/summary";
 import CartItem from "./components/cart-item";
@@ -20,11 +20,13 @@ const CartPage = () => {
   const [notice, setNotice] = useState("");
   const items = useCart((state) => state.items);
   const syncPrices = useCart((state) => state.syncPrices);
+  const pairCount = useCart(selectItemCount);
   const synced = useRef(false);
 
-  const describeSync = useCallback(({ changed, removed }) => {
+  const describeSync = useCallback(({ changed, removed, lowered = [] }) => {
     const parts = [];
-    if (removed.length) parts.push(`${removed.join(", ")} sold and ${removed.length === 1 ? "was" : "were"} removed from your bag.`);
+    if (removed.length) parts.push(`${removed.join(", ")} sold out in your size and ${removed.length === 1 ? "was" : "were"} removed from your bag.`);
+    if (lowered.length) parts.push(`Fewer of ${lowered.join(", ")} are left, so the quantity was lowered.`);
     if (changed.length) parts.push(`The price of ${changed.join(", ")} changed. Your total is updated.`);
     setNotice(parts.join(" "));
   }, []);
@@ -55,7 +57,7 @@ const CartPage = () => {
         <h1 className="width-extra text-[2.375rem] font-black leading-none tracking-tight sm:text-display-md">Your bag</h1>
         {items.length > 0 && (
           <p className="text-graphite sm:text-lg">
-            {items.length} {items.length === 1 ? "pair" : "pairs"}
+            {pairCount} {pairCount === 1 ? "pair" : "pairs"}
           </p>
         )}
       </div>
@@ -80,7 +82,7 @@ const CartPage = () => {
           ) : (
             <ul className="border-t-2 border-ink">
               {items.map((item) => (
-                <CartItem key={item.id} data={item} />
+                <CartItem key={lineKeyOf(item)} data={item} />
               ))}
             </ul>
           )}

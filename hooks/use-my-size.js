@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -20,3 +21,16 @@ const useMySize = create(
 );
 
 export default useMySize;
+
+/**
+ * The saved size for rendering: null until this component has mounted.
+ * Pages stream in after the layout, so the saved size can already be loaded
+ * when a page hydrates; reading it straight away made the first client
+ * render differ from the server's (React error 418).
+ */
+export const useSavedSize = () => {
+  const size = useMySize((state) => state.size);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted ? size : null;
+};

@@ -208,8 +208,8 @@ export default function Summary({ onPricesSynced }) {
           amount: totalDue,
           // Kept for backends that don't verify the token yet.
           userId,
-          // One pair per listing.
-          items: items.map((item) => ({ id: item.id, quantity: 1 })),
+          // One line per size; older lines without a size send the product id.
+          items: items.map((item) => ({ variantId: item.variantId ?? undefined, id: item.id, quantity: item.quantity || 1 })),
         }),
       });
       const data = await readBody(res);
@@ -249,7 +249,7 @@ export default function Summary({ onPricesSynced }) {
   };
 
   const panel = "border-2 border-ink bg-paper";
-  const count = items.length;
+  const count = items.reduce((n, item) => n + (item.quantity || 1), 0);
   const pairs = `${count} ${count === 1 ? "pair" : "pairs"}`;
 
   if (step === STEPS.PENDING) {

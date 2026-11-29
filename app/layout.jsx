@@ -8,6 +8,7 @@ import CartDrawer from "@/components/cart-drawer";
 import AnnouncementBar from "@/components/announcement-bar";
 import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
+import ShopSettings from "@/providers/shop-settings";
 import getStorefront from "@/actions/get-storefront";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }) {
           </a>
           <ToastProvider />
           <StoreHydrator />
+          <ShopSettings maxPerOrder={store.catalog.maxPerOrder} />
           <AuthCheck />
           <AnnouncementBar announcement={store.announcement} />
           <NavbarServer store={store} />
