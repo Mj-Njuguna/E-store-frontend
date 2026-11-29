@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 
+import BillboardMedia from "@/components/billboard-media";
 import Container from "@/components/ui/container";
 import CatalogView from "@/components/catalog/catalog-view";
 import NoResults from "@/components/ui/no-results";
@@ -51,9 +51,7 @@ export default async function CategoryPage({ params, searchParams }) {
       {banner && (
         <Container className="pt-6">
           {/* The billboard is imagery only: its name is an internal label. */}
-          <div className="relative aspect-[16/9] overflow-hidden border border-ink bg-[#ECEEEE] sm:aspect-[3/1]">
-            <Image src={banner} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className="object-cover" />
-          </div>
+          <BillboardMedia imageUrl={banner} videoUrl={category.billboard?.videoUrl} className="aspect-[16/9] sm:aspect-[3/1]" />
         </Container>
       )}
 
