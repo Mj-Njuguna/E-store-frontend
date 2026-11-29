@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, AlertTriangle } from "lucide-react";
 
@@ -21,7 +22,18 @@ const Info = ({ data, className }) => {
   const mySize = useMySize((state) => state.size);
   const pairSize = euSize(data.size);
   // Archived pairs are sold (or withdrawn by the store); they can't be bought.
-  const unavailable = Boolean(data.isArchived || data.isSold);
+  // The page may be a cached copy from before a sale, so check live too.
+  const [soldSince, setSoldSince] = useState(false);
+  useEffect(() => {
+    if (data.isArchived || data.isSold) return undefined;
+    const controller = new AbortController();
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${data.id}`, { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((live) => live?.isArchived && setSoldSince(true))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [data.id, data.isArchived, data.isSold]);
+  const unavailable = Boolean(data.isArchived || data.isSold || soldSince);
 
   return (
     <div className={className}>
