@@ -1,3 +1,4 @@
+import { apiBase } from "@/lib/tenant";
 /**
  * Get a single product by ID
  * @param {string} id - Product ID
@@ -5,7 +6,6 @@
  */
 import { catalogFetch } from "@/lib/cache-tags";
 
-const URL=`${process.env.NEXT_PUBLIC_API_URL}/products`;
 
 const getProduct = async (id) => {
   if (!id) {
@@ -14,7 +14,7 @@ const getProduct = async (id) => {
   }
 
   try {
-    const res = await fetch(`${URL}/${id}`, catalogFetch);
+    const res = await fetch(`${await apiBase()}/products/${id}`, catalogFetch);
 
     if (!res.ok) {
       console.error(`Failed to fetch product: ${res.status}`);

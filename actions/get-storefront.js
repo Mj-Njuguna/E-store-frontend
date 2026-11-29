@@ -3,8 +3,8 @@
  * Falls back to defaults if the backend is unreachable or predates /storefront.
  */
 import { normalizeLogo } from "@/lib/logo";
+import { apiBase } from "@/lib/tenant";
 
-const URL = `${process.env.NEXT_PUBLIC_API_URL}/storefront`;
 
 export const DEFAULT_STOREFRONT = {
   name: "E-Shop",
@@ -30,7 +30,7 @@ export const HERO_DEFAULTS = {
 
 const getStorefront = async () => {
   try {
-    const res = await fetch(URL, { next: { revalidate: 60, tags: ["storefront"] } });
+    const res = await fetch(`${await apiBase()}/storefront`, { next: { revalidate: 60, tags: ["storefront"] } });
     if (!res.ok) return DEFAULT_STOREFRONT;
     const data = await res.json();
     const name = data.name || DEFAULT_STOREFRONT.name;

@@ -1,13 +1,13 @@
+import { apiBase } from "@/lib/tenant";
 /**
  * Get a billboard by ID
  * @param {string} id - Billboard ID
  * @returns {Promise<Object|null>} Billboard data or null
  */
-const URL=`${process.env.NEXT_PUBLIC_API_URL}/billboards`;
 
 const getBillboard = async (id) => {
   try {
-    const res = await fetch(`${URL}/${id}`);
+    const res = await fetch(`${await apiBase()}/billboards/${id}`);
 
     if (!res.ok) {
       return null;

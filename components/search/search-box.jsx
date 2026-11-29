@@ -11,8 +11,10 @@ import { sizeSummary } from "@/lib/variants";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { searchRank } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
+import useShop from "@/hooks/use-shop";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 const RECENT_KEY = "recent-searches";
 const MAX_RECENT = 5;
 const DEBOUNCE_MS = 180;
@@ -37,7 +39,7 @@ const writeRecent = (list) => {
 /** Ranked product suggestions; falls back to client-side ranking on older backends. */
 async function fetchSuggestions(query, signal) {
   const res = await fetch(
-    `${API}/products/search?query=${encodeURIComponent(query)}&limit=6`,
+    `${api()}/products/search?query=${encodeURIComponent(query)}&limit=6`,
     { signal }
   );
   if (res.ok) {
@@ -45,7 +47,7 @@ async function fetchSuggestions(query, signal) {
     if (Array.isArray(data)) return data;
   }
   if (res.status !== 404) return [];
-  const all = await fetch(`${API}/products`, { signal });
+  const all = await fetch(`${api()}/products`, { signal });
   if (!all.ok) return [];
   const products = await all.json();
   return products
@@ -94,12 +96,12 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
     if (popularLoaded.current) return;
     popularLoaded.current = true;
     try {
-      const res = await fetch(`${API}/catalog?sort=featured&limit=4`);
+      const res = await fetch(`${api()}/catalog?sort=featured&limit=4`);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.items)) return setPopular(data.items);
       }
-      const all = await fetch(`${API}/products`);
+      const all = await fetch(`${api()}/products`);
       if (all.ok) setPopular((await all.json()).filter((p) => p.isFeatured).slice(0, 4));
     } catch {
       /* popular pairs are optional */

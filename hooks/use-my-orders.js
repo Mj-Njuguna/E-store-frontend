@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
+import useShop from "@/hooks/use-shop";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 
 /**
  * The signed-in shopper's orders from the backend, which takes the shopper
@@ -19,7 +21,7 @@ export default function useMyOrders(path = "") {
     if (!isSignedIn) return setState({ status: "signed-out", data: null });
     try {
       const token = await getToken();
-      const res = await fetch(`${API}/me/orders${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const res = await fetch(`${api()}/me/orders${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (res.status === 404) return setState({ status: "missing", data: null });
       if (!res.ok) return setState({ status: "error", data: null });
       setState({ status: "ready", data: await res.json() });
@@ -38,7 +40,7 @@ export default function useMyOrders(path = "") {
 /** Download an order's PDF receipt (the request carries the sign-in token, so it can't be a plain link). */
 export async function downloadReceipt(getToken, orderId, ref) {
   const token = await getToken();
-  const res = await fetch(`${API}/me/orders/${orderId}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(`${api()}/me/orders/${orderId}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "The receipt couldn't be made.");
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");

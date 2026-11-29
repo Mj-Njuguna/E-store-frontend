@@ -1,4 +1,4 @@
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { apiBase } from "@/lib/tenant";
 
 /**
  * One Help page the store wrote: { slug, title, body, updatedAt }, or null
@@ -7,7 +7,7 @@ const API = process.env.NEXT_PUBLIC_API_URL;
  */
 const getPolicy = async (slug) => {
   try {
-    const res = await fetch(`${API}/policies/${encodeURIComponent(slug)}`, { next: { revalidate: 60, tags: ["storefront"] } });
+    const res = await fetch(`${await apiBase()}/policies/${encodeURIComponent(slug)}`, { next: { revalidate: 60, tags: ["storefront"] } });
     if (!res.ok) return null;
     const data = await res.json();
     return data?.body ? data : null;

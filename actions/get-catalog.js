@@ -1,8 +1,8 @@
+import { apiBase } from "@/lib/tenant";
 import qs from "query-string";
 import { emulateCatalog } from "@/lib/catalog";
 import { catalogFetch } from "@/lib/cache-tags";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
 
 const EMPTY = { items: [], total: 0, facets: { genders: [], sizes: [], colors: [], categories: [] } };
 
@@ -11,6 +11,7 @@ const EMPTY = { items: [], total: 0, facets: { genders: [], sizes: [], colors: [
  * @param {{ q?: string, gender?: string, category?: string, size?: string, color?: string, sort?: string, limit?: number, offset?: number }} params
  */
 const getCatalog = async (params = {}) => {
+  const API = await apiBase();
   const url = qs.stringifyUrl(
     { url: `${API}/catalog`, query: params },
     { skipNull: true, skipEmptyString: true }

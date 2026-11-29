@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import qs from "query-string";
+import useShop from "@/hooks/use-shop";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 
 /** id -> Promise<{ sizes, newest }>, kept for the visit so each brand is fetched once. */
 const cache = new Map();
@@ -12,7 +14,7 @@ const cache = new Map();
 export const loadBrandDetails = (id) => {
   if (!id) return Promise.resolve(null);
   if (!cache.has(id)) {
-    const url = qs.stringifyUrl({ url: `${API}/catalog`, query: { category: id, sort: "newest", limit: 4 } });
+    const url = qs.stringifyUrl({ url: `${api()}/catalog`, query: { category: id, sort: "newest", limit: 4 } });
     const request = fetch(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data) => ({
