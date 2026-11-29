@@ -66,7 +66,7 @@ async function readBody(res) {
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 export default function Summary({ onPricesSynced }) {
-  const { userId } = useAuth();
+  const { userId, getToken } = useAuth();
   const items = useCart((state) => state.items);
   const totalCents = useCart(selectTotalCents);
   const removeAll = useCart((state) => state.removeAll);
@@ -191,13 +191,19 @@ export default function Summary({ onPricesSynced }) {
 
     setSubmitting(true);
     try {
+      // The backend takes the shopper from this signed token, not from the body.
+      const token = await getToken();
       const res = await fetch(`${API}/mpesa/stkpush`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           phone: normalised,
           // Only used by the backend to detect price changes; it charges its own total.
           amount: totalDue,
+          // Kept for backends that don't verify the token yet.
           userId,
           // One pair per listing.
           items: items.map((item) => ({ id: item.id, quantity: 1 })),
