@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Pause, Play } from "lucide-react";
+import PropTypes from "prop-types";
+
+import { cn } from "@/lib/utils";
+
+/** Cloudinary picks the format and quality per browser; width suits the screen. */
+const deliveryUrl = (url, width) =>
+  url.replace(/\/video\/upload\//, `/video/upload/f_auto:video,q_auto,vc_auto,c_limit,w_${width}/`);
+
+/**
+ * A brand page banner. The image always renders first; a video, when the
+ * store added one, fades in over it once it plays: muted, looping, only
+ * while on screen, with a pause button (moving content over 5 seconds must
+ * be pausable). People who turn off motion or use data saver keep the image
+ * and never download the video.
+ */
+const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
+  const videoRef = useRef(null);
+  const boxRef = useRef(null);
+  const [src, setSrc] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+
+  // Decide on the client whether to load the video at all.
+  useEffect(() => {
+    if (!videoUrl) return undefined;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const decide = () => {
+      const saveData = Boolean(navigator.connection?.saveData);
+      setSrc(motion.matches || saveData ? null : deliveryUrl(videoUrl, window.innerWidth <= 640 ? 800 : 1600));
+    };
+    decide();
+    motion.addEventListener?.("change", decide);
+    return () => motion.removeEventListener?.("change", decide);
+  }, [videoUrl]);
+
+  // Play only while at least a quarter of the banner is on screen.
+  useEffect(() => {
+    const video = videoRef.current;
+    const box = boxRef.current;
+    if (!src || !video || !box) return undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !userPaused) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.25 }
+    );
+    io.observe(box);
+    return () => io.disconnect();
+  }, [src, userPaused]);
+
+  const toggle = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setUserPaused(false);
+      video.play().catch(() => {});
+    } else {
+      setUserPaused(true);
+      video.pause();
+    }
+  };
+
+  return (
+    <div ref={boxRef} className={cn("relative overflow-hidden border border-ink bg-[#ECEEEE]", className)}>
+      {imageUrl && <Image src={imageUrl} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className="object-cover" />}
+      {src && (
+        <>
+          <video
+            ref={videoRef}
+            src={src}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-hidden="true"
+            onPlaying={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-500", playing || userPaused ? "opacity-100" : "opacity-0")}
+          />
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={playing ? "Pause video" : "Play video"}
+            className="absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center border border-ink bg-paper text-ink transition-colors hover:bg-box sm:bottom-4 sm:right-4"
+          >
+            {playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
+BillboardMedia.propTypes = {
+  imageUrl: PropTypes.string,
+  videoUrl: PropTypes.string,
+  className: PropTypes.string,
+};
+
+export default BillboardMedia;
