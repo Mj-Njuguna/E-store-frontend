@@ -137,6 +137,9 @@ const Footer = ({ store }) => {
                   </li>
                 ))}
                 <li>
+                  <Link href="/orders" className="block py-1.5 hover:underline hover:underline-offset-4">Your orders</Link>
+                </li>
+                <li>
                   <Link href="/cart" className="block py-1.5 hover:underline hover:underline-offset-4">Your bag</Link>
                 </li>
               </ul>

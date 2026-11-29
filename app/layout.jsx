@@ -48,7 +48,7 @@ export default async function RootLayout({ children }) {
           </a>
           <ToastProvider />
           <StoreHydrator />
-          <ShopSettings maxPerOrder={store.catalog.maxPerOrder} />
+          <ShopSettings maxPerOrder={store.catalog.maxPerOrder} delivery={store.delivery} />
           <AuthCheck />
           <AnnouncementBar announcement={store.announcement} />
           <NavbarServer store={store} />

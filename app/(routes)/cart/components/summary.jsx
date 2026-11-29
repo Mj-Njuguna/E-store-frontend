@@ -10,12 +10,15 @@ import useCart, { selectTotalCents } from "@/hooks/use-cart";
 import { formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { refreshAfterPayment } from "../actions";
+import DeliveryChoice from "./delivery-choice";
+import useShop from "@/hooks/use-shop";
 
 // How often to poll for payment status (ms)
 const POLL_INTERVAL = 4000;
 // Give up polling after this many ms (2.5 minutes; the STK prompt expires at 3)
 const POLL_TIMEOUT = 150000;
 const PHONE_STORAGE_KEY = "mpesa-phone";
+const DELIVERY_STORAGE_KEY = "delivery-details";
 
 const STEPS = {
   IDLE: "idle",       // order summary + phone input
@@ -82,12 +85,56 @@ export default function Summary({ onPricesSynced }) {
   const [paidAmount, setPaidAmount] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(POLL_TIMEOUT / 1000);
   const [submitting, setSubmitting] = useState(false);
+  const deliveryOptions = useShop((state) => state.delivery);
+  const [delivery, setDelivery] = useState({ optionId: "", name: "", phone: "", address: "" });
+  const [deliveryError, setDeliveryError] = useState("");
+  const [orderId, setOrderId] = useState(null);
 
   const pollTimer = useRef(null);
   const phoneRef = useRef(null);
   const pollStart = useRef(null);
 
-  const totalDue = Math.ceil(totalCents / 100);
+  const chosenDelivery = deliveryOptions.find((o) => o.id === delivery.optionId) ?? null;
+  const deliveryFee = chosenDelivery?.fee ?? 0;
+  const totalDue = Math.ceil(totalCents / 100) + deliveryFee;
+
+  // Remembered delivery details (this device only); the first option is preselected.
+  useEffect(() => {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY) || "{}") ?? {};
+    } catch {
+      /* storage unavailable */
+    }
+    setDelivery((d) => ({
+      optionId: deliveryOptions.some((o) => o.id === saved.optionId) ? saved.optionId : deliveryOptions[0]?.id ?? "",
+      name: saved.name ?? d.name,
+      phone: saved.phone ?? d.phone,
+      address: saved.address ?? d.address,
+    }));
+  }, [deliveryOptions]);
+
+  const changeDelivery = (next) => {
+    setDelivery(next);
+    setDeliveryError("");
+    try {
+      localStorage.setItem(DELIVERY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+  };
+
+  /** What's missing from the delivery details, or "" when complete. */
+  const deliveryProblem = () => {
+    if (deliveryOptions.length === 0) return "";
+    if (!chosenDelivery) return "Choose how it gets to you.";
+    if (delivery.name.trim().length < 2) return "Enter the name for the delivery.";
+    if (delivery.phone.replace(/\D/g, "").length < 9) return "Enter a phone number for the delivery.";
+    if (chosenDelivery.destination !== "none" && delivery.address.trim().length < 3) {
+      return chosenDelivery.destination === "station" ? "Enter your pick-up station or town." : "Enter your delivery address.";
+    }
+    return "";
+  };
 
   // Remembered phone number
   useEffect(() => {
@@ -177,6 +224,13 @@ export default function Summary({ onPricesSynced }) {
     event.preventDefault();
     if (!userId || items.length === 0 || submitting) return;
 
+    const problem = deliveryProblem();
+    if (problem) {
+      setDeliveryError(problem);
+      document.getElementById("delivery")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+
     const normalised = normalisePhone(phone);
     if (!normalised) {
       setPhoneError("Enter a Safaricom number like 0712 345 678.");
@@ -210,6 +264,9 @@ export default function Summary({ onPricesSynced }) {
           userId,
           // One line per size; older lines without a size send the product id.
           items: items.map((item) => ({ variantId: item.variantId ?? undefined, id: item.id, quantity: item.quantity || 1 })),
+          ...(chosenDelivery
+            ? { delivery: { optionId: chosenDelivery.id, name: delivery.name.trim(), phone: delivery.phone.trim(), address: delivery.address.trim() } }
+            : {}),
         }),
       });
       const data = await readBody(res);
@@ -229,6 +286,7 @@ export default function Summary({ onPricesSynced }) {
       }
 
       setPaidAmount(data.amount ?? totalDue);
+      setOrderId(data.orderId ?? null);
       setStatusMessage("");
       setStep(STEPS.PENDING);
       setCheckoutRequestId(data.checkoutRequestId);
@@ -317,9 +375,17 @@ export default function Summary({ onPricesSynced }) {
         )}
         <div className="p-6">
           <p className="text-sm text-graphite">You&apos;ll also get an M-Pesa confirmation SMS.</p>
+          {orderId && (
+            <Link
+              href={`/orders/${orderId}`}
+              className="mt-4 flex h-[3.25rem] items-center justify-center border border-ink bg-ink font-bold text-paper transition-colors hover:bg-box hover:text-ink"
+            >
+              View order and receipt
+            </Link>
+          )}
           <Link
             href="/"
-            className="mt-4 flex h-[3.25rem] items-center justify-center border border-ink bg-box font-bold transition-colors hover:bg-ink hover:text-paper"
+            className="mt-3 flex h-[3.25rem] items-center justify-center border border-ink bg-box font-bold transition-colors hover:bg-ink hover:text-paper"
           >
             Keep shopping
           </Link>
@@ -349,15 +415,26 @@ export default function Summary({ onPricesSynced }) {
   return (
     <>
       <section aria-labelledby="summary-title" className={panel}>
+        {deliveryOptions.length > 0 && (
+          <div className="border-b border-ink p-5 sm:p-6">
+            <DeliveryChoice options={deliveryOptions} value={delivery} onChange={changeDelivery} error={deliveryError} disabled={submitting} />
+          </div>
+        )}
         <div className="p-5 sm:p-6">
           <h2 id="summary-title" className="sr-only">Payment</h2>
           <div className="hidden justify-between text-[0.9375rem] lg:flex">
             <span>{pairs}</span>
             <span className="tabular">{formatKES(totalCents / 100)}</span>
           </div>
+          {chosenDelivery && (
+            <div className="hidden justify-between text-[0.9375rem] lg:flex">
+              <span>{chosenDelivery.label}</span>
+              <span className="tabular">{deliveryFee ? formatKES(deliveryFee) : "Free"}</span>
+            </div>
+          )}
           <div className="flex items-baseline justify-between lg:mt-3.5 lg:border-t lg:border-ink lg:pt-3.5">
             <span className="font-bold">To pay</span>
-            <span className="width-wide tabular text-3xl font-black leading-none sm:text-[2.5rem]">{formatKES(totalCents / 100)}</span>
+            <span className="width-wide tabular text-3xl font-black leading-none sm:text-[2.5rem]">{formatKES(totalCents / 100 + deliveryFee)}</span>
           </div>
           {totalCents % 100 !== 0 && (
             <p className="mt-1 text-right text-sm text-graphite">M-Pesa charges whole shillings: {formatKES(totalDue)}</p>

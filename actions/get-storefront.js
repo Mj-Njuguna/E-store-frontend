@@ -19,6 +19,8 @@ export const DEFAULT_STOREFRONT = {
   contact: { whatsapp: null, hours: "", phone: null, email: null, instagram: null, tiktok: null, location: "" },
   /** Help pages the store has written: [{ slug, title }]. */
   policies: [],
+  /** Delivery options at checkout; empty = no delivery step. */
+  delivery: [],
 };
 
 export const HERO_DEFAULTS = {
@@ -43,6 +45,7 @@ const getStorefront = async () => {
       sections: Array.isArray(data.sections) ? data.sections : DEFAULT_STOREFRONT.sections,
       contact: { ...DEFAULT_STOREFRONT.contact, ...(data.contact ?? {}) },
       policies: Array.isArray(data.policies) ? data.policies : [],
+      delivery: Array.isArray(data.delivery) ? data.delivery : [],
     };
   } catch {
     return DEFAULT_STOREFRONT;
