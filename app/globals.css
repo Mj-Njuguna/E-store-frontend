@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 @layer base {
-  html,
-  body,
-  :root {
+  /* Only the root is viewport height. A fixed-height body would end the sticky
+     navbar's run after one screen, so it would scroll away mid-page. */
+  html {
     height: 100%;
   }
 
