@@ -5,15 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { SignInButton } from "@clerk/nextjs";
-import { ChevronDown, Menu, Search, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
 import { BRAND_FILTER_FROM, BrandPreview, BrandShape, pairs, sortBrands } from "@/components/brand-nav/brand-panel";
+import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
 
 /**
- * Phone and tablet menu: a full-height drawer of large brand rows. Each row
+ * Phone and tablet menu: Male, Female and Kids at the top, then large brand rows. Each row
  * opens in place to show sizes in stock, newest pairs and a "Shop all" link.
  * The brand you are on starts open. Details load when a row is opened.
  * Long lists are A-Z (empty brands last) with a name filter.
@@ -63,7 +64,26 @@ const MobileMenu = ({ brands, store, signedIn }) => {
             </button>
           </div>
 
-          <nav aria-label="Brands" className="flex-1 overflow-y-auto">
+          <nav aria-label="Shop" className="flex-1 overflow-y-auto">
+            <ul className="border-b-2 border-ink">
+              {GENDERS.map((g) => {
+                const href = genderPath(g.value);
+                return (
+                  <li key={g.value} className="border-b border-ink/20 last:border-b-0">
+                    <Link
+                      href={href}
+                      onClick={close}
+                      aria-current={pathname === href ? "page" : undefined}
+                      className="flex h-16 items-center justify-between gap-4 px-4 aria-[current=page]:bg-concrete"
+                    >
+                      <span className="width-extra text-2xl font-black tracking-tight">{g.label}</span>
+                      <ArrowRight size={22} aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <h2 className="px-4 pb-1 pt-5 text-sm font-bold text-graphite">Brand</h2>
             {brands.length > BRAND_FILTER_FROM && (
               <div className="sticky top-0 z-10 border-b border-ink/20 bg-paper p-4">
                 <label className="flex h-11 items-center gap-2 border border-ink bg-paper px-3 focus-within:outline focus-within:outline-2 focus-within:outline-box">
@@ -86,7 +106,7 @@ const MobileMenu = ({ brands, store, signedIn }) => {
                 const panelId = `menu-brand-${brand.id}`;
                 return (
                   <li key={brand.id} className="border-b border-ink/20">
-                    <h2>
+                    <h3>
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -104,7 +124,7 @@ const MobileMenu = ({ brands, store, signedIn }) => {
                         </span>
                         <ChevronDown size={22} aria-hidden="true" className={cn("shrink-0 transition-transform", isOpen && "rotate-180")} />
                       </button>
-                    </h2>
+                    </h3>
                     {isOpen && (
                       <div id={panelId} className="px-4 pb-6">
                         <BrandPreview brand={brand} layout="row" onNavigate={close} />

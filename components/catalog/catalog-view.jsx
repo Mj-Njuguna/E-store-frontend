@@ -2,18 +2,25 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import PropTypes from "prop-types";
 
+import CatalogShell from "@/components/catalog/catalog-shell";
 import ProductCard from "@/components/ui/product-card";
 import NoResults from "@/components/ui/no-results";
 import { FilterSidebar, MobileFilters, SortSelect } from "@/components/catalog/filter-controls";
 import { catalogHref, toggleListValue } from "@/lib/catalog-href";
 import { activeFilterCount, listParam } from "@/lib/catalog-params";
 import { formatKES, sentenceCase } from "@/lib/format";
+import { genderLabel } from "@/lib/gender";
 
 export { catalogHref };
 
 /** Removable pills for every active filter value. */
 const ActiveFilters = ({ facets, current, basePath, hidden }) => {
   const pills = [];
+  if (!hidden.includes("gender")) {
+    for (const value of listParam(current.gender)) {
+      pills.push({ key: `g-${value}`, label: genderLabel(value), href: catalogHref(basePath, current, { gender: toggleListValue(current.gender, value) }) });
+    }
+  }
   if (!hidden.includes("category")) {
     for (const id of listParam(current.category)) {
       const name = facets.categories.find((c) => c.id === id)?.name ?? "Brand";
@@ -60,7 +67,7 @@ const ActiveFilters = ({ facets, current, basePath, hidden }) => {
         </Link>
       ))}
       <Link
-        href={catalogHref(basePath, current, { category: hidden.includes("category") ? current.category : null, size: null, color: null, minPrice: null, maxPrice: null })}
+        href={catalogHref(basePath, current, { gender: hidden.includes("gender") ? current.gender : null, category: hidden.includes("category") ? current.category : null, size: null, color: null, minPrice: null, maxPrice: null })}
         scroll={false}
         className="ml-1 text-sm font-semibold underline underline-offset-4"
       >
@@ -78,81 +85,71 @@ ActiveFilters.propTypes = {
 };
 
 /**
- * Filterable catalog: sticky filter sidebar (drawer on phones), result count,
- * sort, active filter pills, grid and "Load more".
+ * Filterable catalog: sticky toolbar (heading, count, Hide filters, sort), filter
+ * sidebar (drawer on phones), active filter pills, grid and "Load more".
  * `current` holds the active URL params; `fixed` are params implied by the page
  * (e.g. the brand on a brand page) that the filters must keep.
  */
-const CatalogView = ({ catalog, basePath, current, fixed = {}, defaultSort, pageSize, hidden = [], emptyState }) => {
+const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultSort, pageSize, hidden = [], emptyState }) => {
   const { items, total, facets } = catalog;
   const page = Number(current.page) || 1;
   const shown = items.length;
   const activeCount = activeFilterCount(current, hidden);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[16rem_1fr] lg:gap-10">
-      <aside aria-label="Filters" className="hidden lg:block">
-        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto border-t border-ink pr-2">
-          <FilterSidebar facets={facets} current={current} basePath={basePath} hidden={hidden} />
-        </div>
-      </aside>
+    <CatalogShell
+      heading={heading}
+      count={total}
+      sidebar={<FilterSidebar facets={facets} current={current} basePath={basePath} hidden={hidden} />}
+      mobileFilters={
+        <MobileFilters
+          facets={facets}
+          current={current}
+          basePath={basePath}
+          hidden={hidden}
+          fixed={fixed}
+          activeCount={activeCount}
+          total={total}
+        />
+      }
+      sort={<SortSelect current={current} basePath={basePath} defaultSort={defaultSort} />}
+    >
+      <ActiveFilters facets={facets} current={current} basePath={basePath} hidden={hidden} />
 
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink pb-5 pt-4">
-          <p className="tabular font-semibold" aria-live="polite">
-            {total} {total === 1 ? "pair" : "pairs"}
-          </p>
-          <div className="flex items-center gap-3">
-            <MobileFilters
-              facets={facets}
-              current={current}
-              basePath={basePath}
-              hidden={hidden}
-              fixed={fixed}
-              activeCount={activeCount}
-              total={total}
-            />
-            <SortSelect current={current} basePath={basePath} defaultSort={defaultSort} />
-          </div>
-        </div>
-
-        <ActiveFilters facets={facets} current={current} basePath={basePath} hidden={hidden} />
-
-        {items.length === 0 ? (
-          emptyState ?? (
-            <NoResults
-              bare
-              title="No pairs match those filters."
-              body="Remove a filter or widen the price range to see more pairs."
-              actionHref={catalogHref(basePath, current, { size: null, color: null, minPrice: null, maxPrice: null, ...(hidden.includes("category") ? {} : { category: null }) })}
-              actionLabel="Clear all filters"
-            />
-          )
-        ) : (
-          <>
-            <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-              {items.map((item, i) => (
-                <li key={item.id}>
-                  <ProductCard data={item} priority={i < 3} />
-                </li>
-              ))}
-            </ul>
-            {shown < total && (
-              <div className="mt-10 flex flex-col items-center gap-3">
-                <p className="tabular text-sm text-graphite">{shown} of {total} shown</p>
-                <Link
-                  href={catalogHref(basePath, current, { page: page + 1 })}
-                  scroll={false}
-                  className="border border-ink bg-paper px-8 py-3.5 font-bold hover:bg-ink hover:text-paper"
-                >
-                  Load {Math.min(pageSize, total - shown)} more
-                </Link>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+      {items.length === 0 ? (
+        emptyState ?? (
+          <NoResults
+            bare
+            title="No pairs match those filters."
+            body="Remove a filter or widen the price range to see more pairs."
+            actionHref={catalogHref(basePath, current, { size: null, color: null, minPrice: null, maxPrice: null, ...(hidden.includes("category") ? {} : { category: null }), ...(hidden.includes("gender") ? {} : { gender: null }) })}
+            actionLabel="Clear all filters"
+          />
+        )
+      ) : (
+        <>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+            {items.map((item, i) => (
+              <li key={item.id}>
+                <ProductCard data={item} priority={i < 3} />
+              </li>
+            ))}
+          </ul>
+          {shown < total && (
+            <div className="mt-10 flex flex-col items-center gap-3">
+              <p className="tabular text-sm text-graphite">{shown} of {total} shown</p>
+              <Link
+                href={catalogHref(basePath, current, { page: page + 1 })}
+                scroll={false}
+                className="border border-ink bg-paper px-8 py-3.5 font-bold hover:bg-ink hover:text-paper"
+              >
+                Load {Math.min(pageSize, total - shown)} more
+              </Link>
+            </div>
+          )}
+        </>
+      )}
+    </CatalogShell>
   );
 };
 
@@ -162,6 +159,7 @@ CatalogView.propTypes = {
     total: PropTypes.number.isRequired,
     facets: PropTypes.object.isRequired,
   }).isRequired,
+  heading: PropTypes.node,
   basePath: PropTypes.string.isRequired,
   current: PropTypes.object.isRequired,
   fixed: PropTypes.object,

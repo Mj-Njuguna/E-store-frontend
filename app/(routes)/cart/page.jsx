@@ -85,7 +85,7 @@ const CartPage = () => {
             </ul>
           )}
         </div>
-        <div className="lg:sticky lg:top-24">
+        <div className="sticky-under-nav lg:sticky lg:top-[calc(var(--nav-offset)+2rem)]">
           <Summary onPricesSynced={describeSync} />
         </div>
       </div>

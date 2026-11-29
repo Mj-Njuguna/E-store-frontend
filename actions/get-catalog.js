@@ -3,11 +3,11 @@ import { emulateCatalog } from "@/lib/catalog";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
-const EMPTY = { items: [], total: 0, facets: { sizes: [], colors: [], categories: [] } };
+const EMPTY = { items: [], total: 0, facets: { genders: [], sizes: [], colors: [], categories: [] } };
 
 /**
  * Filtered, sorted, paged products plus filter facets.
- * @param {{ q?: string, category?: string, size?: string, color?: string, sort?: string, limit?: number, offset?: number }} params
+ * @param {{ q?: string, gender?: string, category?: string, size?: string, color?: string, sort?: string, limit?: number, offset?: number }} params
  */
 const getCatalog = async (params = {}) => {
   const url = qs.stringifyUrl(

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Dialog, DialogPanel, DialogTitle, Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
+import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import qs from "query-string";
 import PropTypes from "prop-types";
 
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 const toSelection = (params) => ({
+  gender: listParam(params.gender),
   category: listParam(params.category),
   size: listParam(params.size),
   color: listParam(params.color),
@@ -23,7 +24,7 @@ const toSelection = (params) => ({
   maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
 });
 
-const FILTER_KEYS = { category: null, size: null, color: null, minPrice: null, maxPrice: null };
+const FILTER_KEYS = { gender: null, category: null, size: null, color: null, minPrice: null, maxPrice: null };
 
 /** Applies each change to the URL immediately (desktop sidebar). */
 export const FilterSidebar = ({ facets, current, basePath, hidden = [] }) => {
@@ -128,7 +129,7 @@ export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = 
           <div className="grid grid-cols-[auto_1fr] gap-3 border-t border-ink p-4">
             <button
               type="button"
-              onClick={() => setDraft((d) => ({ ...d, category: undefined, size: undefined, color: undefined, minPrice: undefined, maxPrice: undefined }))}
+              onClick={() => setDraft((d) => ({ ...d, gender: hidden.includes("gender") ? d.gender : undefined, category: hidden.includes("category") ? d.category : undefined, size: undefined, color: undefined, minPrice: undefined, maxPrice: undefined }))}
               className="border border-ink px-4 font-bold"
             >
               Clear all
@@ -149,6 +150,7 @@ export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = 
 };
 
 const pick = (d) => ({
+  gender: d.gender || null,
   category: d.category || null,
   size: d.size || null,
   color: d.color || null,
@@ -166,27 +168,47 @@ MobileFilters.propTypes = {
   total: PropTypes.number.isRequired,
 };
 
-/** Sort as a native select: accessible and thumb-friendly on phones. */
+/**
+ * Sort menu: a labelled button opening a short list. Keyboard: arrows,
+ * Enter, Escape and type-ahead (Headless UI Listbox).
+ */
 export const SortSelect = ({ current, basePath, defaultSort }) => {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const value = current.sort || defaultSort;
-  const options = useMemo(() => SORTS, []);
+  const selected = SORTS.find((o) => o.value === value) ?? SORTS[0];
+
+  const choose = (next) =>
+    startTransition(() =>
+      router.push(catalogHref(basePath, current, { sort: next === defaultSort ? null : next }), { scroll: false })
+    );
 
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="font-bold">Sort</span>
-      <select
-        value={value}
-        onChange={(e) =>
-          router.push(catalogHref(basePath, current, { sort: e.target.value === defaultSort ? null : e.target.value }), { scroll: false })
-        }
-        className="h-11 border border-ink bg-paper px-3 pr-8 text-sm font-semibold focus:outline-none focus-visible:outline-box"
+    <Listbox value={value} onChange={choose}>
+      <ListboxButton
+        aria-busy={isPending}
+        className="group flex h-11 items-center gap-2 border border-ink bg-paper pl-3 pr-2.5 text-sm data-[open]:bg-ink data-[open]:text-paper focus:outline-none data-[focus]:outline data-[focus]:outline-2 data-[focus]:outline-offset-2 data-[focus]:outline-box"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+        <span className="text-graphite group-data-[open]:text-paper/70">Sort by</span>
+        <span className="font-bold">{selected.label}</span>
+        <ChevronDown size={16} strokeWidth={2.5} aria-hidden="true" className="transition-transform group-data-[open]:rotate-180" />
+      </ListboxButton>
+      <ListboxOptions
+        anchor={{ to: "bottom end", gap: 6 }}
+        className="z-40 w-[var(--button-width)] min-w-[15rem] border-2 border-ink bg-paper py-1.5 shadow-[6px_6px_0_0_rgba(0,0,0,0.12)] focus:outline-none"
+      >
+        {SORTS.map((o) => (
+          <ListboxOption
+            key={o.value}
+            value={o.value}
+            className="group flex cursor-pointer items-center justify-between gap-4 px-4 py-2.5 text-[0.9375rem] data-[focus]:bg-concrete data-[selected]:font-bold"
+          >
+            {o.label}
+            <Check size={16} strokeWidth={3} aria-hidden="true" className="invisible text-ink group-data-[selected]:visible" />
+          </ListboxOption>
         ))}
-      </select>
-    </label>
+      </ListboxOptions>
+    </Listbox>
   );
 };
 

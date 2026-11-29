@@ -57,16 +57,10 @@ export default async function CategoryPage({ params, searchParams }) {
         </Container>
       )}
 
-      <Container className="pb-8 pt-10">
-        <h1 className="width-extra text-display-xl font-black capitalize">{category.name}</h1>
-        <p className="tabular mt-3 text-lg text-graphite">
-          {brandTotal} {brandTotal === 1 ? "pair" : "pairs"} for sale
-        </p>
-      </Container>
-
-      <Container>
+      <Container className="pt-2">
         <CatalogView
           catalog={catalog}
+          heading={<h1 className="width-extra truncate text-2xl font-black capitalize sm:text-[2rem]">{category.name}</h1>}
           basePath={`/category/${categoryId}`}
           current={current}
           fixed={{ category: categoryId }}
