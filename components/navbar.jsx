@@ -36,7 +36,12 @@ const Navbar = ({ userId, categories, brands, store }) => {
           <div className="ml-auto flex shrink-0 items-center justify-end gap-3">
             <SearchPanel categories={categories} store={store} />
             {userId ? (
-              <UserButton afterSignOutUrl="/" />
+              <>
+                <Link href="/orders" className="hidden h-10 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
+                  Orders
+                </Link>
+                <UserButton afterSignOutUrl="/" />
+              </>
             ) : (
               <SignInButton mode="modal">
                 <button type="button" className="h-10 border border-ink bg-paper px-4 text-sm font-bold hover:bg-ink hover:text-paper">

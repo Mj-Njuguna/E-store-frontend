@@ -141,8 +141,8 @@ const MobileMenu = ({ brands, store, signedIn }) => {
               Shop by size
             </Link>
             {signedIn ? (
-              <Link href="/cart" onClick={close} className="flex h-11 flex-1 items-center justify-center border border-ink bg-paper text-sm font-bold">
-                Your bag
+              <Link href="/orders" onClick={close} className="flex h-11 flex-1 items-center justify-center border border-ink bg-paper text-sm font-bold">
+                Your orders
               </Link>
             ) : (
               <SignInButton mode="modal">
