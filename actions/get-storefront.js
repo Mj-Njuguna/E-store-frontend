@@ -13,7 +13,7 @@ export const DEFAULT_STOREFRONT = {
   logo: normalizeLogo({}, "E-Shop"),
   hero: { title: "", text: "" },
   sections: ["size", "brands", "pay"],
-  catalog: { defaultSort: "featured", pageSize: 12, showSoldOut: false },
+  catalog: { defaultSort: "featured", pageSize: 12, showSoldOut: false, maxPerOrder: 2 },
   announcement: { enabled: false, text: "", link: "" },
 };
 

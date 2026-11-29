@@ -5,8 +5,9 @@ import Link from "next/link";
 import PropTypes from "prop-types";
 
 import useBrandDetails from "@/hooks/use-brand-details";
-import { euSize, formatKES } from "@/lib/format";
+import { formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { sizeSummary } from "@/lib/variants";
 
 export const pairs = (n) => `${n} ${n === 1 ? "pair" : "pairs"}`;
 
@@ -64,8 +65,8 @@ const Newest = ({ newest, onNavigate, layout }) =>
               </span>
               <span className="product-name mt-2 block truncate text-sm font-bold group-hover:underline">{p.name}</span>
               <span className="mt-0.5 flex justify-between gap-2 text-[0.8125rem] text-graphite">
-                <span className="tabular">EU {euSize(p.size)}</span>
-                <span className="tabular">{formatKES(p.price)}</span>
+                <span className="tabular">{sizeSummary(p)}</span>
+                <span className="tabular">{formatKES(p.priceMin ?? p.price)}</span>
               </span>
             </Link>
           </li>

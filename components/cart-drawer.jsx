@@ -6,7 +6,8 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import { X } from "lucide-react";
 
 import Button from "@/components/ui/button";
-import useCart, { selectItemCount, selectTotalCents } from "@/hooks/use-cart";
+import QuantityStepper from "@/components/ui/quantity-stepper";
+import useCart, { lineKeyOf, selectItemCount, selectTotalCents } from "@/hooks/use-cart";
 import useCartDrawer from "@/hooks/use-cart-drawer";
 import { euSize, formatKES } from "@/lib/format";
 
@@ -57,7 +58,7 @@ const CartDrawer = () => {
               <ul className="flex-1 divide-y divide-ink/15 overflow-y-auto px-5">
                 {items.map((item) => {
                   return (
-                    <li key={item.id} className="flex gap-4 py-4">
+                    <li key={lineKeyOf(item)} className="flex gap-4 py-4">
                       <Link
                         href={`/product/${item.id}`}
                         onClick={onClose}
@@ -77,16 +78,17 @@ const CartDrawer = () => {
                           EU {euSize(item.size)}
                           <span className="ml-3 capitalize">{item.color?.name}</span>
                         </p>
+                        <QuantityStepper item={item} className="mt-2" />
                         <div className="mt-auto flex items-center justify-between pt-2">
                           <button
                             type="button"
-                            onClick={() => removeItem(item.id)}
-                            aria-label={`Remove ${item.name}`}
+                            onClick={() => removeItem(lineKeyOf(item))}
+                            aria-label={`Remove ${item.name}, EU ${euSize(item.size)}`}
                             className="py-1 text-sm font-semibold underline underline-offset-4 hover:text-graphite"
                           >
                             Remove
                           </button>
-                          <p className="tabular font-semibold">{formatKES(Number(item.price))}</p>
+                          <p className="tabular font-semibold">{formatKES(Number(item.price) * (item.quantity || 1))}</p>
                         </div>
                       </div>
                     </li>

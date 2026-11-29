@@ -8,7 +8,7 @@ import PropTypes from "prop-types";
 
 import Container from "@/components/ui/container";
 import ProductCard from "@/components/ui/product-card";
-import useMySize from "@/hooks/use-my-size";
+import useMySize, { useSavedSize } from "@/hooks/use-my-size";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  */
 const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => {
   const router = useRouter();
-  const storedSize = useMySize((state) => state.size);
+  const storedSize = useSavedSize();
   const setSize = useMySize((state) => state.setSize);
   const clearSize = useMySize((state) => state.clearSize);
   const reduceMotion = useReducedMotion();

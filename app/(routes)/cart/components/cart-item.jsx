@@ -5,19 +5,20 @@ import Link from "next/link";
 import { AlertTriangle, Check } from "lucide-react";
 
 import BoxLabel from "@/components/ui/box-label";
-import useCart from "@/hooks/use-cart";
-import useMySize from "@/hooks/use-my-size";
+import QuantityStepper from "@/components/ui/quantity-stepper";
+import useCart, { lineKeyOf } from "@/hooks/use-cart";
+import { useSavedSize } from "@/hooks/use-my-size";
 import { euSize, formatKES, localSize, sentenceCase } from "@/lib/format";
 import { ProductPropType } from "@/types";
 
 /**
  * One pair in the bag, laid out like its shoebox end-label. Every listing is a
- * single pair, so there is no quantity: only Remove. If the shopper saved a
+ * size of a product, with how many (capped by stock and the store's limit). If the shopper saved a
  * size, the row says whether this pair matches it, before they pay.
  */
 const CartItem = ({ data }) => {
   const removeItem = useCart((state) => state.removeItem);
-  const mySize = useMySize((state) => state.size);
+  const mySize = useSavedSize();
   const eu = euSize(data.size);
   const fits = mySize && eu === mySize;
 
@@ -64,19 +65,20 @@ const CartItem = ({ data }) => {
             <Link href={`/product/${data.id}`} className="product-name width-wide text-lg font-black leading-tight hover:underline sm:text-2xl">
               {data.name}
             </Link>
-            <span className="width-wide tabular shrink-0 font-black sm:hidden">{formatKES(Number(data.price))}</span>
+            <span className="width-wide tabular shrink-0 font-black sm:hidden">{formatKES(Number(data.price) * (data.quantity || 1))}</span>
           </div>
         </div>
         <p className="text-[0.8125rem] text-graphite sm:hidden">
           {[localSize(data.size), sentenceCase(data.color?.name)].filter(Boolean).join(", ")}
         </p>
         <BoxLabel size={data.size} color={data.color} large className="hidden max-w-md sm:grid" />
+        <QuantityStepper item={data} />
         <div className="mt-auto flex items-center justify-between gap-3 sm:mt-0">
           {fit || <span />}
           <button
             type="button"
-            onClick={() => removeItem(data.id)}
-            aria-label={`Remove ${data.name}`}
+            onClick={() => removeItem(lineKeyOf(data))}
+            aria-label={`Remove ${data.name}, EU ${eu}`}
             className="py-2.5 text-[0.8125rem] font-semibold underline underline-offset-4 hover:text-graphite sm:hidden"
           >
             Remove
@@ -85,11 +87,14 @@ const CartItem = ({ data }) => {
       </div>
 
       <div className="hidden flex-col items-end justify-between sm:flex">
-        <p className="width-wide tabular text-[1.375rem] font-black">{formatKES(Number(data.price))}</p>
+        <div className="text-right">
+          <p className="width-wide tabular text-[1.375rem] font-black">{formatKES(Number(data.price) * (data.quantity || 1))}</p>
+          {(data.quantity || 1) > 1 && <p className="tabular text-sm text-graphite">{formatKES(Number(data.price))} each</p>}
+        </div>
         <button
           type="button"
-          onClick={() => removeItem(data.id)}
-          aria-label={`Remove ${data.name}`}
+          onClick={() => removeItem(lineKeyOf(data))}
+          aria-label={`Remove ${data.name}, EU ${eu}`}
           className="py-2 text-sm font-semibold underline underline-offset-4 hover:text-graphite"
         >
           Remove

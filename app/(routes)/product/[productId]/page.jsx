@@ -9,6 +9,7 @@ import Container from "@/components/ui/container";
 import getProduct from "@/actions/get-product";
 import getProducts from "@/actions/get-products";
 import { sentenceCase } from "@/lib/format";
+import { sizesInStock } from "@/lib/variants";
 
 export const revalidate = 30;
 
@@ -22,8 +23,8 @@ export async function generateMetadata({ params }) {
   if (!product) return { title: "Pair not found" };
   const name = product.name.replace(/\b\w/g, (c) => c.toUpperCase());
   return {
-    title: `${name}, EU ${product.size?.value}`,
-    description: `${name} in ${product.color?.name}, EU ${product.size?.value}. Pay with M-Pesa.`,
+    title: name,
+    description: `${name} in ${product.color?.name}${sizesInStock(product).length ? `, EU ${sizesInStock(product).join(", ")}` : ""}. Pay with M-Pesa.`,
   };
 }
 

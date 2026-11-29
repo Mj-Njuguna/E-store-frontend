@@ -6,8 +6,9 @@ import { Plus } from "lucide-react";
 
 import BoxLabel from "@/components/ui/box-label";
 import useCart from "@/hooks/use-cart";
-import useMySize from "@/hooks/use-my-size";
-import { euSize, formatKES } from "@/lib/format";
+import { useSavedSize } from "@/hooks/use-my-size";
+import { formatKES } from "@/lib/format";
+import { defaultVariant, sizesInStock } from "@/lib/variants";
 import { cn } from "@/lib/utils";
 import { ProductPropType } from "@/types";
 
@@ -17,9 +18,13 @@ import { ProductPropType } from "@/types";
  */
 const ProductCard = ({ data, priority = false }) => {
   const addItem = useCart((state) => state.addItem);
-  const mySize = useMySize((state) => state.size);
-  const fitsMe = mySize && euSize(data.size) === mySize;
-  const isSold = Boolean(data.isSold);
+  const mySize = useSavedSize();
+  const sizes = sizesInStock(data);
+  const fitsMe = Boolean(mySize) && sizes.includes(mySize);
+  const isSold = Boolean(data.isSold) || sizes.length === 0;
+  // The + adds straight away when the size is obvious (saved size, or the only one); otherwise it opens the pair.
+  const quick = isSold ? null : defaultVariant(data, mySize);
+  const ranged = data.priceMax > data.priceMin;
 
   return (
     <article className={cn("group relative flex flex-col border border-ink bg-paper", isSold && "opacity-70")}>
@@ -33,7 +38,7 @@ const ProductCard = ({ data, priority = false }) => {
           className={cn("object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]", isSold && "grayscale")}
         />
         {isSold && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink py-1.5 text-center text-sm font-bold text-paper">Sold</span>
+          <span className="absolute inset-x-0 bottom-0 bg-ink py-1.5 text-center text-sm font-bold text-paper">Sold out</span>
         )}
         {fitsMe && !isSold && (
           <span className="absolute left-0 top-0 bg-box px-2 py-1 text-xs font-bold text-ink">
@@ -51,19 +56,32 @@ const ProductCard = ({ data, priority = false }) => {
             {data.name}
           </Link>
         </h3>
-        <p className="tabular shrink-0 text-[0.9375rem] font-semibold">{formatKES(data.price)}</p>
+        <p className="tabular shrink-0 text-[0.9375rem] font-semibold">
+          {ranged && <span className="font-normal text-graphite">From </span>}
+          {formatKES(data.priceMin ?? data.price)}
+        </p>
       </div>
 
-      <BoxLabel size={data.size} color={data.color} className="mx-3 mb-3" />
+      <BoxLabel size={data.size} sizes={sizes} color={data.color} className="mx-3 mb-3" />
 
-      {!isSold && <button
-        type="button"
-        onClick={() => addItem(data)}
-        aria-label={`Add ${data.name} to bag`}
-        className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
-      >
-        <Plus size={18} strokeWidth={2.5} />
-      </button>}
+      {quick ? (
+        <button
+          type="button"
+          onClick={() => addItem(data, quick)}
+          aria-label={`Add ${data.name}, EU ${quick.size?.value}, to bag`}
+          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
+        >
+          <Plus size={18} strokeWidth={2.5} />
+        </button>
+      ) : !isSold && (
+        <Link
+          href={`/product/${data.id}`}
+          aria-label={`Choose a size for ${data.name}`}
+          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
+        >
+          <Plus size={18} strokeWidth={2.5} />
+        </Link>
+      )}
     </article>
   );
 };

@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Clock, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
-import { euSize, formatKES } from "@/lib/format";
+import { formatKES } from "@/lib/format";
+import { sizeSummary } from "@/lib/variants";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { searchRank } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -379,8 +380,8 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
                       <span className="block p-2.5">
                         <span className="product-name block truncate text-[0.9375rem] font-semibold">{p.name}</span>
                         <span className="mt-0.5 flex justify-between gap-2 text-sm">
-                          <span className="tabular font-bold">EU {euSize(p.size)}</span>
-                          <span className="tabular text-graphite">{formatKES(p.price)}</span>
+                          <span className="tabular font-bold">{sizeSummary(p)}</span>
+                          <span className="tabular text-graphite">{formatKES(p.priceMin ?? p.price)}</span>
                         </span>
                       </span>
                     </li>
@@ -393,10 +394,10 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
                         <span className="product-name block truncate font-semibold">{p.name}</span>
                         <span className="flex gap-3 text-sm text-graphite">
                           <span className="capitalize">{p.category?.name}</span>
-                          <span className="tabular">EU {euSize(p.size)}</span>
+                          <span className="tabular">{sizeSummary(p)}</span>
                         </span>
                       </span>
-                      <span className="tabular shrink-0 font-semibold">{formatKES(p.price)}</span>
+                      <span className="tabular shrink-0 font-semibold">{formatKES(p.priceMin ?? p.price)}</span>
                     </li>
                   );
                 })}
