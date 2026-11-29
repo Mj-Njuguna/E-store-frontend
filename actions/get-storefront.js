@@ -15,6 +15,10 @@ export const DEFAULT_STOREFRONT = {
   sections: ["size", "brands", "pay"],
   catalog: { defaultSort: "featured", pageSize: 12, showSoldOut: false, maxPerOrder: 2 },
   announcement: { enabled: false, text: "", link: "" },
+  /** Each is null or { display, href }; hours and location are text. */
+  contact: { whatsapp: null, hours: "", phone: null, email: null, instagram: null, tiktok: null, location: "" },
+  /** Help pages the store has written: [{ slug, title }]. */
+  policies: [],
 };
 
 export const HERO_DEFAULTS = {
@@ -37,6 +41,8 @@ const getStorefront = async () => {
       catalog: { ...DEFAULT_STOREFRONT.catalog, ...(data.catalog ?? {}) },
       announcement: { ...DEFAULT_STOREFRONT.announcement, ...(data.announcement ?? {}) },
       sections: Array.isArray(data.sections) ? data.sections : DEFAULT_STOREFRONT.sections,
+      contact: { ...DEFAULT_STOREFRONT.contact, ...(data.contact ?? {}) },
+      policies: Array.isArray(data.policies) ? data.policies : [],
     };
   } catch {
     return DEFAULT_STOREFRONT;
