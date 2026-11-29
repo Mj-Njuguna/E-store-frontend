@@ -49,7 +49,7 @@ const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }
 
   return (
     <div>
-      <div className="z-20 border-b border-ink bg-concrete lg:sticky lg:top-[4.0625rem]">
+      <div className="z-20 border-b border-ink bg-concrete sticky-under-nav lg:sticky lg:top-[var(--nav-offset)]">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
           <div className="flex min-w-0 items-baseline gap-3">
             {heading}
@@ -80,8 +80,8 @@ const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }
           aria-label="Filters"
           ref={asideRef}
           className={cn(
-            "sticky top-[9.5rem] hidden shrink-0 overflow-hidden lg:block",
-            animate && "transition-[width,margin,opacity] duration-300 ease-out motion-reduce:transition-none",
+            "sticky top-[calc(var(--nav-offset)+5.5rem)] hidden shrink-0 overflow-hidden lg:block",
+            animate && "transition-[width,margin,opacity,top] duration-300 ease-out motion-reduce:transition-none",
             hidden ? "mr-0 w-0 opacity-0" : "mr-10 w-64 opacity-100"
           )}
         >

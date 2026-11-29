@@ -7,6 +7,12 @@
      navbar's run after one screen, so it would scroll away mid-page. */
   html {
     height: 100%;
+    /* Height of the sticky navbar; 0 while it is hidden on scroll (use-hide-on-scroll). */
+    --nav-offset: 4.0625rem;
+  }
+
+  html[data-nav="hidden"] {
+    --nav-offset: 0px;
   }
 
   body {
@@ -37,5 +43,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  /* Sticky elements below the navbar follow it as it hides and returns. */
+  .sticky-under-nav {
+    transition: top 300ms ease-out;
   }
 }

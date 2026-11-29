@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import Link from "next/link";
 import { SignInButton, UserButton } from "@clerk/nextjs";
 import PropTypes from "prop-types";
@@ -9,11 +10,18 @@ import MobileMenu from "@/components/brand-nav/mobile-menu";
 import Container from "@/components/ui/container";
 import NavbarActions from "@/components/navbar-actions";
 import SearchBox from "@/components/search/search-box";
+import useHideOnScroll from "@/hooks/use-hide-on-scroll";
 import MobileSearch from "@/components/search/mobile-search";
 
 const Navbar = ({ userId, categories, brands, store }) => {
+  const headerRef = useRef(null);
+  useHideOnScroll(headerRef);
+
   return (
-    <header className="sticky top-0 z-30 border-b border-ink bg-concrete/95 backdrop-blur supports-[backdrop-filter]:bg-concrete/80">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-30 border-b border-ink bg-concrete/95 backdrop-blur transition-transform duration-300 ease-out supports-[backdrop-filter]:bg-concrete/80 motion-reduce:transition-none [html[data-nav=hidden]_&]:-translate-y-full"
+    >
       <Container>
         <div className="flex h-16 items-center gap-3 lg:gap-8">
           <MobileMenu brands={brands} store={store} signedIn={Boolean(userId)} />

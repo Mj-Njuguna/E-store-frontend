@@ -61,7 +61,7 @@ export default async function ProductPage({ params }) {
       {/* Phone: heading, photos, details. Desktop: photos on the left, heading and details on the right. */}
       <div className="mt-4 grid gap-y-5 lg:mt-6 lg:grid-cols-[1.15fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8">
         <ProductHeading data={product} className="lg:col-start-2 lg:row-start-1" />
-        <div className="lg:sticky lg:top-24 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <div className="sticky-under-nav lg:sticky lg:top-[calc(var(--nav-offset)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
           <Gallery images={product.images} name={product.name} />
         </div>
         <Info data={product} className="mt-3 lg:col-start-2 lg:row-start-2 lg:mt-0" />
