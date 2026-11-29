@@ -1,26 +1,43 @@
 "use client";
 
+import { useMemo } from "react";
 import PropTypes from "prop-types";
 
-import useShop from "@/hooks/use-shop";
+import { SHOP_DEFAULTS, ShopContext, shopStore } from "@/hooks/use-shop";
 
 /**
- * Hands the store's shopping rules (from the admin settings) to client
- * components. Set during render so the very first client render has them.
+ * Hands the current shop's rules (from the admin settings) and its API to
+ * client components through context. The browser-only mirror is updated
+ * during render, in the browser only, so bag actions see the same values
+ * from the first click.
  */
-const ShopSettings = ({ maxPerOrder, delivery }) => {
-  const value = Number.isInteger(maxPerOrder) && maxPerOrder > 0 ? maxPerOrder : 2;
-  const state = useShop.getState();
-  if (state.maxPerOrder !== value) useShop.setState({ maxPerOrder: value });
-  // Same options keep the same array, so effects keyed on it don't rerun.
-  const options = Array.isArray(delivery) ? delivery : [];
-  if (JSON.stringify(state.delivery) !== JSON.stringify(options)) useShop.setState({ delivery: options });
-  return null;
+const ShopSettings = ({ maxPerOrder, delivery, apiBase, children }) => {
+  const value = useMemo(
+    () => ({
+      maxPerOrder: Number.isInteger(maxPerOrder) && maxPerOrder > 0 ? maxPerOrder : SHOP_DEFAULTS.maxPerOrder,
+      delivery: Array.isArray(delivery) ? delivery : [],
+      apiBase: apiBase || SHOP_DEFAULTS.apiBase,
+    }),
+    // The delivery list is compared by content: a new array with the same options is the same value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [maxPerOrder, JSON.stringify(delivery), apiBase]
+  );
+
+  if (typeof window !== "undefined") {
+    const current = shopStore.getState();
+    if (current.maxPerOrder !== value.maxPerOrder || current.apiBase !== value.apiBase || current.delivery !== value.delivery) {
+      shopStore.setState(value);
+    }
+  }
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 };
 
 ShopSettings.propTypes = {
   maxPerOrder: PropTypes.number,
   delivery: PropTypes.arrayOf(PropTypes.object),
+  apiBase: PropTypes.string,
+  children: PropTypes.node,
 };
 
 export default ShopSettings;

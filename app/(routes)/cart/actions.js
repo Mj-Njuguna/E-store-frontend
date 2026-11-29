@@ -1,10 +1,11 @@
 "use server";
 
+import { apiBase } from "@/lib/tenant";
+
 import { revalidateTag } from "next/cache";
 
 import { CATALOG_TAG } from "@/lib/cache-tags";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
 
 /**
  * After a payment completes, drop the cached catalog and product pages so
@@ -19,7 +20,7 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 export async function refreshAfterPayment(checkoutRequestId) {
   if (typeof checkoutRequestId !== "string" || !/^[\w-]{6,80}$/.test(checkoutRequestId)) return false;
   try {
-    const res = await fetch(`${API}/mpesa/status/${encodeURIComponent(checkoutRequestId)}`, { cache: "no-store" });
+    const res = await fetch(`${await apiBase()}/mpesa/status/${encodeURIComponent(checkoutRequestId)}`, { cache: "no-store" });
     if (!res.ok) return false;
     const data = await res.json();
     if (data?.status !== "completed") return false;

@@ -1,7 +1,7 @@
+import { apiBase } from "@/lib/tenant";
 import qs from "query-string";
 import { catalogFetch } from "@/lib/cache-tags";
 
-const URL=`${process.env.NEXT_PUBLIC_API_URL}/products`;
 
 /**
  * Get products with optional filtering
@@ -15,7 +15,7 @@ const URL=`${process.env.NEXT_PUBLIC_API_URL}/products`;
 const getProducts = async (query = {}) => {
   try {
     const url = qs.stringifyUrl({
-      url: URL,
+      url: `${await apiBase()}/products`,
       query: { 
         colorId: query.colorId,
         sizeId: query.sizeId,

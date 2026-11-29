@@ -8,8 +8,10 @@ import useCart, { lineKeyOf, selectItemCount } from "@/hooks/use-cart";
 
 import Summary from "./components/summary";
 import CartItem from "./components/cart-item";
+import useShop from "@/hooks/use-shop";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 
 /**
  * The bag and checkout: pairs on the left, the M-Pesa pay panel on the right
@@ -39,7 +41,7 @@ const CartPage = () => {
   useEffect(() => {
     if (!isMounted || synced.current || items.length === 0) return;
     synced.current = true;
-    fetch(`${API}/products`, { cache: "no-store" })
+    fetch(`${api()}/products`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((fresh) => {
         if (Array.isArray(fresh)) describeSync(syncPrices(fresh));

@@ -13,6 +13,7 @@ import { euSize, formatKES, localSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LOW_STOCK, defaultVariant, variantsOf } from "@/lib/variants";
 import { ProductPropType } from "@/types";
+import useShop from "@/hooks/use-shop";
 
 /**
  * Size picker, size label, fit note and add to bag (the name and price are in
@@ -34,7 +35,7 @@ const Info = ({ data, className }) => {
   useEffect(() => {
     if (data.isArchived) return undefined;
     const controller = new AbortController();
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${data.id}`, { cache: "no-store", signal: controller.signal })
+    fetch(`${useShop.getState().apiBase}/products/${data.id}`, { cache: "no-store", signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((fresh) => fresh?.id === data.id && setLive(fresh))
       .catch(() => {});

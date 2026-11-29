@@ -12,8 +12,10 @@ import { SORTS } from "@/lib/catalog";
 import { catalogHref, toggleListValue } from "@/lib/catalog-href";
 import { listParam } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
+import useShop from "@/hooks/use-shop";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 
 const toSelection = (params) => ({
   gender: listParam(params.gender),
@@ -78,7 +80,7 @@ export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = 
     const controller = new AbortController();
     abortRef.current = controller;
     const url = qs.stringifyUrl(
-      { url: `${API}/catalog`, query: { ...fixed, ...draft, page: undefined, limit: 0 } },
+      { url: `${api()}/catalog`, query: { ...fixed, ...draft, page: undefined, limit: 0 } },
       { skipNull: true, skipEmptyString: true }
     );
     const timer = setTimeout(() => {

@@ -10,6 +10,7 @@ import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
 import ShopSettings from "@/providers/shop-settings";
 import getStorefront from "@/actions/get-storefront";
+import { apiBase } from "@/lib/tenant";
 import "./globals.css";
 
 // Variable Archivo with its width axis: wide for display, normal for reading.
@@ -34,7 +35,7 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  const store = await getStorefront();
+  const [store, api] = await Promise.all([getStorefront(), apiBase()]);
 
   return (
     <ClerkProvider>
@@ -48,15 +49,17 @@ export default async function RootLayout({ children }) {
           </a>
           <ToastProvider />
           <StoreHydrator />
-          <ShopSettings maxPerOrder={store.catalog.maxPerOrder} delivery={store.delivery} />
-          <AuthCheck />
-          <AnnouncementBar announcement={store.announcement} />
-          <NavbarServer store={store} />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <CartDrawer />
-          <Footer store={store} />
+          {/* Everything below reads this shop's rules and API from context. */}
+          <ShopSettings maxPerOrder={store.catalog.maxPerOrder} delivery={store.delivery} apiBase={api}>
+            <AuthCheck />
+            <AnnouncementBar announcement={store.announcement} />
+            <NavbarServer store={store} />
+            <main id="main" className="flex-1">
+              {children}
+            </main>
+            <CartDrawer />
+            <Footer store={store} />
+          </ShopSettings>
         </body>
       </html>
     </ClerkProvider>

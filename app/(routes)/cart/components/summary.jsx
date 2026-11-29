@@ -67,7 +67,8 @@ async function readBody(res) {
   }
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+/** This shop's API, read at call time (browser only). */
+const api = () => useShop.getState().apiBase;
 
 export default function Summary({ onPricesSynced }) {
   const { userId, getToken } = useAuth();
@@ -162,7 +163,7 @@ export default function Summary({ onPricesSynced }) {
   /** Refresh cart items with current prices/availability from the store. */
   const refreshPrices = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/products`, { cache: "no-store" });
+      const res = await fetch(`${api()}/products`, { cache: "no-store" });
       if (!res.ok) return null;
       const fresh = await res.json();
       if (!Array.isArray(fresh)) return null;
@@ -182,7 +183,7 @@ export default function Summary({ onPricesSynced }) {
     }
 
     try {
-      const res = await fetch(`${API}/mpesa/status/${checkoutRequestId}`, { cache: "no-store" });
+      const res = await fetch(`${api()}/mpesa/status/${checkoutRequestId}`, { cache: "no-store" });
       const data = await readBody(res);
 
       if (res.status === 404) {
@@ -250,7 +251,7 @@ export default function Summary({ onPricesSynced }) {
     try {
       // The backend takes the shopper from this signed token, not from the body.
       const token = await getToken();
-      const res = await fetch(`${API}/mpesa/stkpush`, {
+      const res = await fetch(`${api()}/mpesa/stkpush`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
