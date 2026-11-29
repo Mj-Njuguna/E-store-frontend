@@ -3,6 +3,8 @@
  * @param {string} id - Product ID
  * @returns {Promise<Object|null>} Product data or null
  */
+import { catalogFetch } from "@/lib/cache-tags";
+
 const URL=`${process.env.NEXT_PUBLIC_API_URL}/products`;
 
 const getProduct = async (id) => {
@@ -12,7 +14,7 @@ const getProduct = async (id) => {
   }
 
   try {
-    const res = await fetch(`${URL}/${id}`);
+    const res = await fetch(`${URL}/${id}`, catalogFetch);
 
     if (!res.ok) {
       console.error(`Failed to fetch product: ${res.status}`);

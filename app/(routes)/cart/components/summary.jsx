@@ -9,6 +9,7 @@ import Button from "@/components/ui/button";
 import useCart, { selectTotalCents } from "@/hooks/use-cart";
 import { formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { refreshAfterPayment } from "../actions";
 
 // How often to poll for payment status (ms)
 const POLL_INTERVAL = 4000;
@@ -147,6 +148,8 @@ export default function Summary({ onPricesSynced }) {
         setStep(STEPS.SUCCESS);
         setReceipt(data.receipt || "");
         removeAll();
+        // The pairs just bought show as sold everywhere straight away.
+        refreshAfterPayment(checkoutRequestId).catch(() => {});
         return;
       }
 
