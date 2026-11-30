@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 
 import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
+import { FALLBACK_TEMPLATE, wordsOf } from "@/lib/templates";
 
 const WhatsAppIcon = ({ size = 26, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true" className={className}>
@@ -39,6 +40,7 @@ External.propTypes = { href: PropTypes.string.isRequired, className: PropTypes.s
  */
 const Footer = ({ store }) => {
   const { contact = {}, policies = [] } = store;
+  const w = wordsOf(store.template ?? FALLBACK_TEMPLATE);
   const hasTalk = Boolean(contact.whatsapp || contact.phone || contact.email);
   const socials = [
     contact.instagram && { label: "Instagram", ...contact.instagram },
@@ -50,8 +52,8 @@ const Footer = ({ store }) => {
   const nameSize = `min(calc((100vw - 2rem) / ${em.toFixed(2)}), ${Math.round(1360 / em)}px)`;
 
   return (
-    <footer className="mt-24 overflow-hidden border-t-2 border-ink bg-box text-ink">
-      <div className="mx-auto max-w-page px-4 pt-6 sm:px-6 sm:pt-10 lg:px-10">
+    <footer className="mt-24 overflow-hidden border-t-2 border-ink bg-box text-on-box">
+      <div className="on-box mx-auto max-w-page px-4 pt-6 sm:px-6 sm:pt-10 lg:px-10">
         <div
           className={cn(
             "grid border-2 border-ink",
@@ -78,7 +80,7 @@ const Footer = ({ store }) => {
                     {contact.whatsapp.display}
                   </External>
                   <p className="mt-2.5 max-w-sm text-[0.9375rem]">
-                    Send your size and we&apos;ll tell you what fits.{contact.hours ? ` Replies ${contact.hours}.` : ""}
+                    {w.simple ? "Ask us anything about an order." : "Send your size and we'll tell you what fits."}{contact.hours ? ` Replies ${contact.hours}.` : ""}
                   </p>
                 </>
               )}
@@ -112,20 +114,20 @@ const Footer = ({ store }) => {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[0.9375rem]">New pairs land there first.</p>
+              <p className="mt-2 text-[0.9375rem]">New {w.items} land there first.</p>
             </Field>
           )}
 
           <div className="grid grid-cols-2 lg:contents">
             <Field label="Shop" as="nav" className="border-r">
               <ul className="mt-1.5 font-bold sm:text-[1.0625rem]">
-                {GENDERS.map((g) => (
+                {(store.template?.audience ?? true ? GENDERS : []).map((g) => (
                   <li key={g.value}>
                     <Link href={genderPath(g.value)} className="block py-1.5 hover:underline hover:underline-offset-4">{g.label}</Link>
                   </li>
                 ))}
                 <li>
-                  <Link href="/" className="block py-1.5 hover:underline hover:underline-offset-4">Shop by size</Link>
+                  <Link href="/" className="block py-1.5 hover:underline hover:underline-offset-4">{w.simple ? "Shop everything" : "Shop by size"}</Link>
                 </li>
               </ul>
             </Field>

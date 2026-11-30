@@ -9,6 +9,7 @@ import getCategory from "@/actions/get-category";
 import getStorefront from "@/actions/get-storefront";
 import { readCatalogParams } from "@/lib/catalog-params";
 import { sentenceCase } from "@/lib/format";
+import { wordsOf } from "@/lib/templates";
 
 export const revalidate = 60;
 
@@ -18,9 +19,11 @@ export const revalidate = 60;
  */
 export async function generateMetadata({ params }) {
   const { categoryId } = await params;
-  const category = await getCategory(categoryId);
+  const [category, store] = await Promise.all([getCategory(categoryId), getStorefront()]);
   const name = sentenceCase(category?.name ?? "");
-  return { title: name ? `${name} sneakers` : "Brand" };
+  const w = wordsOf(store.template);
+  // "Nike sneakers" for a sneaker shop; just the name for other shops.
+  return { title: name ? (w.shoe ? `${name} sneakers` : name) : w.Group };
 }
 
 /**
@@ -35,6 +38,7 @@ export default async function CategoryPage({ params, searchParams }) {
   if (!category?.id) {
     notFound();
   }
+  const w = wordsOf(store.template);
 
   const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
   // The brand comes from the path, not a filter.
@@ -64,10 +68,11 @@ export default async function CategoryPage({ params, searchParams }) {
           fixed={{ category: categoryId }}
           hidden={["category"]}
           defaultSort={store.catalog.defaultSort}
+          template={store.template}
           pageSize={store.catalog.pageSize}
           emptyState={
             brandTotal === 0 ? (
-              <NoResults bare title="No pairs listed yet." body="New pairs are added as they come in." actionLabel="Shop all pairs" />
+              <NoResults bare title={`No ${w.items} listed yet.`} body={`New ${w.items} are added as they come in.`} actionLabel={`Shop all ${w.items}`} />
             ) : undefined
           }
         />

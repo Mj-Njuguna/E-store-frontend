@@ -1,6 +1,7 @@
 import getCatalog from "@/actions/get-catalog";
 import getCategories from "@/actions/get-categories";
-import getStorefront, { HERO_DEFAULTS } from "@/actions/get-storefront";
+import getStorefront, { heroDefaults } from "@/actions/get-storefront";
+import { wordsOf } from "@/lib/templates";
 import ShopBySize from "@/components/home/shop-by-size";
 import BrandPanels from "@/components/home/brand-panels";
 import HowToPay from "@/components/home/how-to-pay";
@@ -16,6 +17,7 @@ export const revalidate = 60;
  */
 export default async function HomePage({ searchParams }) {
   const store = await getStorefront();
+  const w = wordsOf(store.template);
   const { current, query, page } = readCatalogParams((await searchParams) ?? {}, store);
 
   const sections = store.sections.length ? store.sections : ["size"];
@@ -31,16 +33,16 @@ export default async function HomePage({ searchParams }) {
   if (catalog.total === 0 && !current.size) {
     return (
       <NoResults
-        title="No pairs listed yet."
-        body="New pairs are added as they come in. Check back soon."
+        title={`No ${w.items} listed yet.`}
+        body={`New ${w.items} are added as they come in. Check back soon.`}
         actionHref={null}
       />
     );
   }
 
   const hero = {
-    title: store.hero.title || HERO_DEFAULTS.title,
-    text: store.hero.text || HERO_DEFAULTS.text,
+    title: store.hero.title || heroDefaults(store.template).title,
+    text: store.hero.text || heroDefaults(store.template).text,
   };
 
   const render = {
@@ -57,9 +59,9 @@ export default async function HomePage({ searchParams }) {
       />
     ),
     brands: brandCatalog && (
-      <BrandPanels key="brands" categories={categories} products={brandCatalog.items.filter((p) => !p.isSold)} />
+      <BrandPanels key="brands" template={store.template} categories={categories} products={brandCatalog.items.filter((p) => !p.isSold)} />
     ),
-    pay: <HowToPay key="pay" />,
+    pay: <HowToPay key="pay" template={store.template} />,
   };
 
   return <>{sections.map((section) => render[section] ?? null)}</>;

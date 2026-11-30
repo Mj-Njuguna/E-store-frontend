@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, Check } from "lucide-react";
 import PropTypes from "prop-types";
 
-import BoxLabel from "@/components/ui/box-label";
+import ProductLabel from "@/components/ui/product-label";
 import Button from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
 import { useSavedSize } from "@/hooks/use-my-size";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { LOW_STOCK, defaultVariant, variantsOf } from "@/lib/variants";
 import { ProductPropType } from "@/types";
 import useShop from "@/hooks/use-shop";
+import { useWords } from "@/hooks/use-template";
 
 /**
  * Size picker, size label, fit note and add to bag (the name and price are in
@@ -30,6 +31,10 @@ const Info = ({ data, className }) => {
   const [selectedId, setSelectedId] = useState(null);
   const [needSize, setNeedSize] = useState(false);
   const pickerRef = useRef(null);
+  const w = useWords();
+  // What shoppers pick: "EU size", "size" or "option".
+  const sizeNoun = w.shoe ? "EU size" : w.sizeLabel.toLowerCase();
+  const nameOf = (size) => (w.shoe ? euSize(size) : size?.name ?? euSize(size));
 
   // Live availability (the page may predate a sale).
   useEffect(() => {
@@ -54,6 +59,9 @@ const Info = ({ data, className }) => {
   const mine = mySize ? variants.find((v) => euSize(v.size) === mySize) : null;
   const shownSize = selected?.size ?? mine?.size ?? variants.find((v) => v.available > 0)?.size ?? variants[0]?.size;
   const basePrice = Number(product.price);
+  // "One size" products have nothing to pick: the only option is chosen for the shopper.
+  const hidePicker = w.simple && variants.length <= 1;
+  const showSaved = Boolean(mySize) && !w.simple;
 
   const add = () => {
     if (!selected) {
@@ -71,7 +79,7 @@ const Info = ({ data, className }) => {
   return (
     <div className={className}>
       {/* Until a size is chosen, the label shows the range in stock. */}
-      <BoxLabel
+      <ProductLabel
         size={shownSize}
         sizes={selected ? undefined : variants.filter((v) => v.available > 0).map((v) => euSize(v.size))}
         color={product.color}
@@ -79,33 +87,33 @@ const Info = ({ data, className }) => {
       />
 
       <div className="mt-4 min-h-[1.5rem] text-[0.9375rem]" aria-live="polite">
-        {mySize && mine?.available > 0 && (
+        {showSaved && mine?.available > 0 && (
           <p className="flex items-center gap-2 font-semibold">
             <Check size={18} className="text-mpesa" aria-hidden="true" />
-            Your size, EU {mySize}, is in stock.
+            Your size, {w.size(mySize)}, is in stock.
           </p>
         )}
-        {mySize && !(mine?.available > 0) && !unavailable && (
+        {showSaved && !(mine?.available > 0) && !unavailable && (
           <p className="flex items-start gap-2">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-box" aria-hidden="true" />
             <span>
-              Your saved size, EU {mySize}, isn&apos;t in stock.{" "}
-              <Link href={`/?size=${encodeURIComponent(mySize)}`} className="font-semibold underline underline-offset-4">See pairs in EU {mySize}</Link>
+              Your saved size, {w.size(mySize)}, isn&apos;t in stock.{" "}
+              <Link href={`/?size=${encodeURIComponent(mySize)}`} className="font-semibold underline underline-offset-4">See {w.items} in {w.size(mySize)}</Link>
             </span>
           </p>
         )}
-        {!mySize && !unavailable && <p className="text-graphite">Choose your EU size below.</p>}
+        {!showSaved && !unavailable && !hidePicker && <p className="text-graphite">Choose your {sizeNoun} below.</p>}
       </div>
 
-      {!unavailable && (
+      {!unavailable && !hidePicker && (
         <fieldset className="mt-6" ref={pickerRef}>
           <div className="flex items-baseline justify-between gap-4">
-            <legend className="font-bold">Select EU size</legend>
+            <legend className="font-bold">Select {sizeNoun}</legend>
             <span className="text-sm text-graphite">
               {variants.filter((v) => v.available > 0).length} of {variants.length} in stock
             </span>
           </div>
-          <div role="radiogroup" aria-label="EU size" className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
+          <div role="radiogroup" aria-label={sizeNoun} className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
             {variants.map((v) => {
               const eu = euSize(v.size);
               const soldOut = v.available <= 0;
@@ -122,7 +130,7 @@ const Info = ({ data, className }) => {
                     setSelectedId(v.id);
                     setNeedSize(false);
                   }}
-                  aria-label={`EU ${eu}${localSize(v.size) ? `, ${localSize(v.size)}` : ""}${soldOut ? ", sold out" : low ? `, ${v.available} left` : ""}${eu === mySize ? ", your size" : ""}`}
+                  aria-label={`${w.shoe ? `EU ${eu}${localSize(v.size) ? `, ${localSize(v.size)}` : ""}` : nameOf(v.size)}${soldOut ? ", sold out" : low ? `, ${v.available} left` : ""}${eu === mySize ? ", your size" : ""}`}
                   className={cn(
                     "relative flex h-16 flex-col items-center justify-center border transition-colors",
                     isSelected ? "border-ink bg-ink text-paper" : "border-ink bg-paper hover:bg-concrete",
@@ -130,11 +138,11 @@ const Info = ({ data, className }) => {
                     needSize && !soldOut && !isSelected && "border-box"
                   )}
                 >
-                  <span className={cn("width-wide tabular text-lg font-black leading-none", soldOut && "line-through")}>{eu}</span>
+                  <span className={cn("width-wide tabular text-lg font-black leading-none", soldOut && "line-through")}>{nameOf(v.size)}</span>
                   <span className={cn("mt-1 text-[0.6875rem] leading-none", isSelected ? "text-paper/75" : low ? "font-bold text-box" : "text-graphite")}>
-                    {soldOut ? "Sold out" : low ? `${v.available} left` : localSize(v.size) || " "}
+                    {soldOut ? "Sold out" : low ? `${v.available} left` : (w.shoe && localSize(v.size)) || " "}
                   </span>
-                  {eu === mySize && (
+                  {showSaved && eu === mySize && (
                     <span aria-hidden="true" className={cn("absolute right-1 top-1 h-1.5 w-1.5 rounded-full", isSelected ? "bg-paper" : "bg-box")} />
                   )}
                 </button>
@@ -142,24 +150,24 @@ const Info = ({ data, className }) => {
             })}
           </div>
           <div className="mt-3 min-h-[1.25rem] text-sm" aria-live="polite">
-            {needSize && !selected && <p className="font-semibold text-ink">Choose a size first.</p>}
+            {needSize && !selected && <p className="font-semibold text-ink">Choose a {w.shoe ? "size" : sizeNoun} first.</p>}
             {selected && selected.available <= LOW_STOCK && (
               <p className="font-semibold">
-                Only {selected.available} left in EU {euSize(selected.size)}.
+                Only {selected.available} left in {w.shoe ? `EU ${euSize(selected.size)}` : nameOf(selected.size)}.
               </p>
             )}
             {selected && Number(selected.price) !== basePrice && (
-              <p className="text-graphite">EU {euSize(selected.size)} is {formatKES(selected.price)}.</p>
+              <p className="text-graphite">{w.shoe ? `EU ${euSize(selected.size)}` : nameOf(selected.size)} is {formatKES(selected.price)}.</p>
             )}
-            {mySize && <p className="mt-1 flex items-center gap-1.5 text-graphite"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-box" /> Your saved size</p>}
+            {showSaved && <p className="mt-1 flex items-center gap-1.5 text-graphite"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-box" /> Your saved size</p>}
           </div>
         </fieldset>
       )}
 
       {unavailable ? (
         <div className="mt-8 border border-ink bg-ink px-5 py-4 text-paper">
-          <p className="font-bold">This pair is no longer available.</p>
-          <p className="mt-1 text-paper/70">Every size has sold. Similar pairs from this brand are below.</p>
+          <p className="font-bold">This {w.item} is no longer available.</p>
+          <p className="mt-1 text-paper/70">{w.simple ? "It has sold out." : `Every ${w.shoe ? "size" : sizeNoun} has sold.`} Similar {w.items} from this {w.group} are below.</p>
         </div>
       ) : (
         <>
@@ -179,7 +187,7 @@ const Info = ({ data, className }) => {
             <p className="product-name truncate text-sm font-bold">{product.name}</p>
             <p className="tabular text-sm">
               {formatKES(selected?.price ?? product.price)}
-              <span className="ml-2 text-graphite">{selected ? `EU ${euSize(selected.size)}` : "Choose a size"}</span>
+              <span className="ml-2 text-graphite">{hidePicker ? "" : selected ? (w.shoe ? `EU ${euSize(selected.size)}` : nameOf(selected.size)) : `Choose a ${w.shoe ? "size" : sizeNoun}`}</span>
             </p>
           </div>
           <Button onClick={add} className="px-5 py-3">Add to bag</Button>

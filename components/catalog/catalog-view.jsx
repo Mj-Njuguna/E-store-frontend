@@ -10,11 +10,12 @@ import { catalogHref, toggleListValue } from "@/lib/catalog-href";
 import { activeFilterCount, listParam } from "@/lib/catalog-params";
 import { formatKES, sentenceCase } from "@/lib/format";
 import { genderLabel } from "@/lib/gender";
+import { FALLBACK_TEMPLATE, wordsOf } from "@/lib/templates";
 
 export { catalogHref };
 
 /** Removable pills for every active filter value. */
-const ActiveFilters = ({ facets, current, basePath, hidden }) => {
+const ActiveFilters = ({ facets, current, basePath, hidden, w }) => {
   const pills = [];
   if (!hidden.includes("gender")) {
     for (const value of listParam(current.gender)) {
@@ -23,12 +24,12 @@ const ActiveFilters = ({ facets, current, basePath, hidden }) => {
   }
   if (!hidden.includes("category")) {
     for (const id of listParam(current.category)) {
-      const name = facets.categories.find((c) => c.id === id)?.name ?? "Brand";
+      const name = facets.categories.find((c) => c.id === id)?.name ?? w.Group;
       pills.push({ key: `c-${id}`, label: <span className="capitalize">{name}</span>, href: catalogHref(basePath, current, { category: toggleListValue(current.category, id) }) });
     }
   }
   for (const value of listParam(current.size)) {
-    pills.push({ key: `s-${value}`, label: `EU ${value}`, href: catalogHref(basePath, current, { size: toggleListValue(current.size, value) }) });
+    pills.push({ key: `s-${value}`, label: w.size(value), href: catalogHref(basePath, current, { size: toggleListValue(current.size, value) }) });
   }
   for (const id of listParam(current.color)) {
     const color = facets.colors.find((c) => c.id === id);
@@ -59,7 +60,7 @@ const ActiveFilters = ({ facets, current, basePath, hidden }) => {
           key={pill.key}
           href={pill.href}
           scroll={false}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-ink bg-ink pl-3 pr-2 text-sm font-semibold text-paper hover:bg-box hover:text-ink"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-ink bg-ink pl-3 pr-2 text-sm font-semibold text-paper hover:bg-box hover:text-on-box"
         >
           {pill.label}
           <X size={14} aria-hidden="true" />
@@ -82,6 +83,7 @@ ActiveFilters.propTypes = {
   current: PropTypes.object.isRequired,
   basePath: PropTypes.string.isRequired,
   hidden: PropTypes.arrayOf(PropTypes.string).isRequired,
+  w: PropTypes.object.isRequired,
 };
 
 /**
@@ -90,8 +92,9 @@ ActiveFilters.propTypes = {
  * `current` holds the active URL params; `fixed` are params implied by the page
  * (e.g. the brand on a brand page) that the filters must keep.
  */
-const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultSort, pageSize, hidden = [], emptyState }) => {
+const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultSort, pageSize, hidden = [], emptyState, template = FALLBACK_TEMPLATE }) => {
   const { items, total, facets } = catalog;
+  const w = wordsOf(template);
   const page = Number(current.page) || 1;
   const shown = items.length;
   const activeCount = activeFilterCount(current, hidden);
@@ -114,14 +117,14 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
       }
       sort={<SortSelect current={current} basePath={basePath} defaultSort={defaultSort} />}
     >
-      <ActiveFilters facets={facets} current={current} basePath={basePath} hidden={hidden} />
+      <ActiveFilters facets={facets} current={current} basePath={basePath} hidden={hidden} w={w} />
 
       {items.length === 0 ? (
         emptyState ?? (
           <NoResults
             bare
-            title="No pairs match those filters."
-            body="Remove a filter or widen the price range to see more pairs."
+            title={`No ${w.items} match those filters.`}
+            body={`Remove a filter or widen the price range to see more ${w.items}.`}
             actionHref={catalogHref(basePath, current, { size: null, color: null, minPrice: null, maxPrice: null, ...(hidden.includes("category") ? {} : { category: null }), ...(hidden.includes("gender") ? {} : { gender: null }) })}
             actionLabel="Clear all filters"
           />
@@ -154,6 +157,7 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
 };
 
 CatalogView.propTypes = {
+  template: PropTypes.object,
   catalog: PropTypes.shape({
     items: PropTypes.array.isRequired,
     total: PropTypes.number.isRequired,

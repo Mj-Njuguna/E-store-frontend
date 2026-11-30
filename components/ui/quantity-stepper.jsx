@@ -6,6 +6,7 @@ import PropTypes from "prop-types";
 import useCart, { lineKeyOf } from "@/hooks/use-cart";
 import useShop from "@/hooks/use-shop";
 import { cn } from "@/lib/utils";
+import { useWords } from "@/hooks/use-template";
 
 /**
  * How many of one size, for a bag line. Capped at what's in stock and the
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  * one pair is possible.
  */
 const QuantityStepper = ({ item, className }) => {
+  const w = useWords();
   const setQuantity = useCart((state) => state.setQuantity);
   const maxPerOrder = useShop((state) => state.maxPerOrder);
   const available = item.available ?? 1;
@@ -26,7 +28,7 @@ const QuantityStepper = ({ item, className }) => {
 
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <div className="flex items-center border border-ink" role="group" aria-label={`Quantity of ${item.name}, EU ${item.size?.value}`}>
+      <div className="flex items-center border border-ink" role="group" aria-label={`Quantity of ${item.name}${w.simple ? "" : `, ${w.shoe ? `EU ${item.size?.value}` : item.size?.name ?? ""}`}`}>
         <button
           type="button"
           onClick={() => setQuantity(key, quantity - 1)}

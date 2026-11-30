@@ -13,6 +13,7 @@ import { catalogHref, toggleListValue } from "@/lib/catalog-href";
 import { listParam } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
 import useShop from "@/hooks/use-shop";
+import { useWords } from "@/hooks/use-template";
 
 /** This shop's API, read at call time (browser only). */
 const api = () => useShop.getState().apiBase;
@@ -59,6 +60,7 @@ FilterSidebar.propTypes = {
  * "Show N pairs", and N is fetched live so the shopper never lands on zero.
  */
 export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = {}, activeCount, total }) => {
+  const w = useWords();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(current);
@@ -140,9 +142,9 @@ export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = 
               type="button"
               onClick={apply}
               disabled={preview.total === 0}
-              className="bg-box px-4 py-3.5 font-bold text-ink disabled:bg-concrete disabled:text-graphite"
+              className="bg-box px-4 py-3.5 font-bold text-on-box disabled:bg-concrete disabled:text-graphite"
             >
-              {preview.total === 0 ? "No pairs match" : `Show ${preview.total} ${preview.total === 1 ? "pair" : "pairs"}`}
+              {preview.total === 0 ? `No ${w.items} match` : `Show ${w.count(preview.total)}`}
             </button>
           </div>
         </DialogPanel>

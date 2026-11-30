@@ -9,7 +9,8 @@ import { ArrowRight, ChevronDown, Menu, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
-import { BRAND_FILTER_FROM, BrandPreview, BrandShape, pairs, sortBrands } from "@/components/brand-nav/brand-panel";
+import { BRAND_FILTER_FROM, BrandPreview, BrandShape, sortBrands } from "@/components/brand-nav/brand-panel";
+import { useTemplate, useWords } from "@/hooks/use-template";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,8 @@ import { cn } from "@/lib/utils";
  * Long lists are A-Z (empty brands last) with a name filter.
  */
 const MobileMenu = ({ brands, store, signedIn }) => {
+  const w = useWords();
+  const { audience } = useTemplate();
   const pathname = usePathname();
   const current = brands.find((b) => pathname === `/category/${b.id}`)?.id ?? null;
   const [open, setOpen] = useState(false);
@@ -65,6 +68,7 @@ const MobileMenu = ({ brands, store, signedIn }) => {
           </div>
 
           <nav aria-label="Shop" className="flex-1 overflow-y-auto">
+            {audience && (
             <ul className="border-b-2 border-ink">
               {GENDERS.map((g) => {
                 const href = genderPath(g.value);
@@ -83,23 +87,24 @@ const MobileMenu = ({ brands, store, signedIn }) => {
                 );
               })}
             </ul>
-            <h2 className="px-4 pb-1 pt-5 text-sm font-bold text-graphite">Brand</h2>
+            )}
+            <h2 className="px-4 pb-1 pt-5 text-sm font-bold text-graphite">{w.Group}</h2>
             {brands.length > BRAND_FILTER_FROM && (
               <div className="sticky top-0 z-10 border-b border-ink/20 bg-paper p-4">
                 <label className="flex h-11 items-center gap-2 border border-ink bg-paper px-3 focus-within:outline focus-within:outline-2 focus-within:outline-box">
                   <Search size={18} aria-hidden="true" className="shrink-0 text-graphite" />
-                  <span className="sr-only">Find a brand</span>
+                  <span className="sr-only">Find a {w.group}</span>
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={`Find a brand (${brands.length})`}
+                    placeholder={`Find a ${w.group} (${brands.length})`}
                     className="w-full bg-transparent text-base placeholder:text-graphite focus:outline-none"
                   />
                 </label>
               </div>
             )}
-            {shown.length === 0 && <p className="p-4 text-graphite">No brand called &ldquo;{query}&rdquo;.</p>}
+            {shown.length === 0 && <p className="p-4 text-graphite">No {w.group} called &ldquo;{query}&rdquo;.</p>}
             <ul>
               {shown.map((brand) => {
                 const isOpen = expanded === brand.id;
@@ -120,7 +125,7 @@ const MobileMenu = ({ brands, store, signedIn }) => {
                       >
                         <span className="flex min-w-0 items-baseline gap-3">
                           <span className={cn("width-extra truncate font-black capitalize tracking-tight", many ? "text-2xl" : "text-[1.875rem]")}>{brand.name}</span>
-                          <span className="shrink-0 text-sm text-graphite">{pairs(brand.total)}</span>
+                          <span className="shrink-0 text-sm text-graphite">{w.count(brand.total)}</span>
                         </span>
                         <ChevronDown size={22} aria-hidden="true" className={cn("shrink-0 transition-transform", isOpen && "rotate-180")} />
                       </button>

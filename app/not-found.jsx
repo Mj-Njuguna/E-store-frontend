@@ -6,8 +6,8 @@ export default function NotFound() {
   return (
     <NoResults
       title="This page isn't here."
-      body="The pair may have sold, or the link is wrong. Everything still for sale is on the home page."
-      actionLabel="See pairs for sale"
+      body="It may have sold, or the link is wrong. Everything still for sale is on the home page."
+      actionLabel="See what's for sale"
     />
   );
 }

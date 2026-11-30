@@ -12,6 +12,7 @@ import { GENDERS, genderPath } from "@/lib/gender";
 import { searchRank } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import useShop from "@/hooks/use-shop";
+import { useTemplate, useWords } from "@/hooks/use-template";
 
 /** This shop's API, read at call time (browser only). */
 const api = () => useShop.getState().apiBase;
@@ -65,6 +66,10 @@ async function fetchSuggestions(query, signal) {
  */
 const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "" }) => {
   const router = useRouter();
+  const w = useWords();
+  const { audience } = useTemplate();
+  // Shops without a Male / Female / Kids menu don't offer it in search either.
+  const genderList = useMemo(() => (audience ? GENDERS : []), [audience]);
   const listboxId = useId();
   const inputRef = useRef(null);
   const rootRef = useRef(null);
@@ -141,7 +146,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
     if (trimmed.length < 2) {
       return [
         ...recent.map((term) => ({ type: "recent", key: `r-${term}`, term })),
-        ...GENDERS.map((g) => ({ type: "gender", key: `g-${g.value}`, gender: g })),
+        ...genderList.map((g) => ({ type: "gender", key: `g-${g.value}`, gender: g })),
         ...categories.map((c) => ({ type: "brand", key: `b-${c.id}`, category: c })),
         ...popular.map((p) => ({ type: "product", key: `p-${p.id}`, product: p })),
       ];
@@ -150,14 +155,14 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
     const brands = categories.filter((c) =>
       keywords.some((kw) => c.name.toLowerCase().includes(kw))
     );
-    const genders = GENDERS.filter((g) => keywords.some((kw) => g.label.toLowerCase().startsWith(kw)));
+    const genders = genderList.filter((g) => keywords.some((kw) => g.label.toLowerCase().startsWith(kw)));
     return [
       ...genders.map((g) => ({ type: "gender", key: `g-${g.value}`, gender: g })),
       ...brands.map((c) => ({ type: "brand", key: `b-${c.id}`, category: c })),
       ...results.map((p) => ({ type: "product", key: `p-${p.id}`, product: p })),
       { type: "all", key: "all" },
     ];
-  }, [trimmed, recent, categories, popular, results]);
+  }, [trimmed, recent, categories, popular, results, genderList]);
 
   useEffect(() => setActiveIndex(-1), [trimmed]);
 
@@ -287,7 +292,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
         className="flex h-14 items-center border-2 border-ink bg-paper focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-box"
       >
         <Search className="ml-4 h-5 w-5 shrink-0" aria-hidden="true" />
-        <label htmlFor={`${listboxId}-input`} className="sr-only">Search sneakers</label>
+        <label htmlFor={`${listboxId}-input`} className="sr-only">Search {w.items}</label>
         <input
           ref={inputRef}
           id={`${listboxId}-input`}
@@ -305,7 +310,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search brands, models, colours"
+          placeholder={w.shoe ? "Search brands, models, colours" : `Search ${w.groups}, ${w.items}, colours`}
           className="min-w-0 flex-1 bg-transparent px-3 text-lg placeholder:text-graphite focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
@@ -323,7 +328,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
         )}
         <button
           type="submit"
-          className="hidden h-full border-l-2 border-ink bg-ink px-5 font-bold text-paper hover:bg-box hover:text-ink sm:block"
+          className="hidden h-full border-l-2 border-ink bg-ink px-5 font-bold text-paper hover:bg-box hover:text-on-box sm:block"
         >
           Search
         </button>
@@ -349,24 +354,24 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
             <li role="presentation">
               {groupTitle(idle ? "Shop for" : "Sections")}
               <ul role="group" aria-label="Shop for" className={cn(idle && "flex flex-wrap gap-2")}>
-                {genderOptions.map((o) => chipOrRow(o, o.gender.label, "All pairs"))}
+                {genderOptions.map((o) => chipOrRow(o, o.gender.label, `All ${w.items}`))}
               </ul>
             </li>
           )}
 
           {brandOptions.length > 0 && (
             <li role="presentation">
-              {groupTitle("Brands")}
-              <ul role="group" aria-label="Brands" className={cn(idle && "flex flex-wrap gap-2")}>
-                {brandOptions.map((o) => chipOrRow(o, <span className="capitalize">{o.category.name}</span>, "All pairs"))}
+              {groupTitle(w.Groups)}
+              <ul role="group" aria-label={w.Groups} className={cn(idle && "flex flex-wrap gap-2")}>
+                {brandOptions.map((o) => chipOrRow(o, <span className="capitalize">{o.category.name}</span>, `All ${w.items}`))}
               </ul>
             </li>
           )}
 
           {productOptions.length > 0 && (
             <li role="presentation">
-              {groupTitle(idle ? "Popular pairs" : "Pairs")}
-              <ul role="group" aria-label={idle ? "Popular pairs" : "Pairs"} className={cn(idle && "grid grid-cols-2 gap-3 sm:grid-cols-4")}>
+              {groupTitle(idle ? `Popular ${w.items}` : w.Items)}
+              <ul role="group" aria-label={idle ? `Popular ${w.items}` : w.Items} className={cn(idle && "grid grid-cols-2 gap-3 sm:grid-cols-4")}>
                 {productOptions.map((option) => {
                   const p = option.product;
                   const props = optionProps(option);
@@ -382,7 +387,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
                       <span className="block p-2.5">
                         <span className="product-name block truncate text-[0.9375rem] font-semibold">{p.name}</span>
                         <span className="mt-0.5 flex justify-between gap-2 text-sm">
-                          <span className="tabular font-bold">{sizeSummary(p)}</span>
+                          <span className="tabular font-bold">{w.simple ? "" : sizeSummary(p, w.shoe)}</span>
                           <span className="tabular text-graphite">{formatKES(p.priceMin ?? p.price)}</span>
                         </span>
                       </span>
@@ -396,7 +401,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
                         <span className="product-name block truncate font-semibold">{p.name}</span>
                         <span className="flex gap-3 text-sm text-graphite">
                           <span className="capitalize">{p.category?.name}</span>
-                          <span className="tabular">{sizeSummary(p)}</span>
+                          <span className="tabular">{w.simple ? "" : sizeSummary(p, w.shoe)}</span>
                         </span>
                       </span>
                       <span className="tabular shrink-0 font-semibold">{formatKES(p.priceMin ?? p.price)}</span>
@@ -409,7 +414,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
 
           {!idle && results.length === 0 && !loading && (
             <li role="presentation" className="px-3 py-2 text-graphite">
-              No pairs match &ldquo;{trimmed}&rdquo; yet. Try a brand or model, like Jordan or Samba.
+              No {w.items} match &ldquo;{trimmed}&rdquo; yet. {w.shoe ? "Try a brand or model, like Jordan or Samba." : `Try a ${w.group} or product name.`}
             </li>
           )}
           {!idle && loading && results.length === 0 && (

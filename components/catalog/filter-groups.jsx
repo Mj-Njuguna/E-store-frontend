@@ -7,6 +7,7 @@ import PropTypes from "prop-types";
 import { formatKES, sentenceCase } from "@/lib/format";
 import { genderLabel } from "@/lib/gender";
 import { cn } from "@/lib/utils";
+import { useTemplate, useWords } from "@/hooks/use-template";
 
 const Group = ({ title, summary, children, defaultOpen = true }) => {
   const [open, setOpen] = useState(defaultOpen);
@@ -155,10 +156,14 @@ const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => 
   const genders = facets.genders ?? [];
   const sizeCounts = facets.sizeCounts ?? facets.sizes.map((value) => ({ value, count: 1 }));
   const price = facets.price;
+  const w = useWords();
+  const { audience } = useTemplate();
+  // A "One size" shop has nothing to filter by size.
+  const showSizes = sizeCounts.length > 0 && !(w.simple && sizeCounts.length < 2);
 
   return (
     <div>
-      {!hidden.includes("gender") && genders.length > 0 && (
+      {audience && !hidden.includes("gender") && genders.length > 0 && (
         <Group title="Gender" summary={selection.gender.length ? selection.gender.map(genderLabel).join(", ") : undefined}>
           <CheckList
             options={genders.map((g) => ({ id: g.value, name: g.name, count: g.count }))}
@@ -169,7 +174,7 @@ const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => 
       )}
 
       {!hidden.includes("category") && facets.categories.length > 1 && (
-        <Group title="Brand" summary={selection.category.length ? `${selection.category.length} selected` : undefined}>
+        <Group title={w.Group} summary={selection.category.length ? `${selection.category.length} selected` : undefined}>
           <CheckList
             options={facets.categories}
             selected={selection.category}
@@ -179,8 +184,8 @@ const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => 
         </Group>
       )}
 
-      {sizeCounts.length > 0 && (
-        <Group title="EU size" summary={selection.size.length ? selection.size.join(", ") : undefined}>
+      {showSizes && (
+        <Group title={w.sizeLabel} summary={selection.size.length ? selection.size.join(", ") : undefined}>
           <div className="grid grid-cols-4 gap-2">
             {sizeCounts.map(({ value, count }) => {
               const selected = selection.size.includes(value);
@@ -192,7 +197,7 @@ const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => 
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onToggle("size", value)}
-                  aria-label={`EU ${value}${count === 0 ? ", none left" : ""}`}
+                  aria-label={`${w.size(value)}${count === 0 ? ", none left" : ""}`}
                   className={cn(
                     "tabular h-11 border text-sm font-bold transition-colors",
                     selected ? "border-ink bg-ink text-paper" : "border-ink bg-paper hover:bg-concrete",

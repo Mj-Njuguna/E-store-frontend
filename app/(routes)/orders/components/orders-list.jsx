@@ -8,11 +8,13 @@ import Skeleton from "@/components/ui/skeleton";
 import useMyOrders from "@/hooks/use-my-orders";
 import { formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useWords } from "@/hooks/use-template";
 
 const date = (iso) => new Intl.DateTimeFormat("en-KE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
 /** The shopper's orders, newest first, each linking to its page and receipt. */
 const OrdersList = () => {
+  const w = useWords();
   const { status, data } = useMyOrders("");
 
   if (status === "loading") {
@@ -28,7 +30,7 @@ const OrdersList = () => {
         <p className="width-wide text-xl font-black">Sign in to see your orders.</p>
         <p className="mt-2 text-graphite">Use the same account you paid with.</p>
         <SignInButton mode="modal">
-          <button type="button" className="mt-5 h-12 w-full bg-ink font-bold text-paper hover:bg-box hover:text-ink">Sign in</button>
+          <button type="button" className="mt-5 h-12 w-full bg-ink font-bold text-paper hover:bg-box hover:text-on-box">Sign in</button>
         </SignInButton>
       </div>
     );
@@ -38,7 +40,7 @@ const OrdersList = () => {
     return (
       <div className="mt-8 max-w-md">
         <p className="width-wide text-xl font-black">No orders yet.</p>
-        <Link href="/" className="mt-4 inline-flex h-12 items-center border border-ink bg-box px-6 font-bold hover:bg-ink hover:text-paper">Find pairs in your size</Link>
+        <Link href="/" className="mt-4 inline-flex h-12 items-center border border-ink bg-box px-6 font-bold text-on-box hover:bg-ink hover:text-paper">{w.simple ? `Find ${w.items}` : `Find ${w.items} in your size`}</Link>
       </div>
     );
   }

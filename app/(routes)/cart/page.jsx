@@ -9,6 +9,7 @@ import useCart, { lineKeyOf, selectItemCount } from "@/hooks/use-cart";
 import Summary from "./components/summary";
 import CartItem from "./components/cart-item";
 import useShop from "@/hooks/use-shop";
+import { useWords } from "@/hooks/use-template";
 
 /** This shop's API, read at call time (browser only). */
 const api = () => useShop.getState().apiBase;
@@ -18,6 +19,7 @@ const api = () => useShop.getState().apiBase;
  * (below on phones, with a pay bar fixed to the bottom of the screen).
  */
 const CartPage = () => {
+  const w = useWords();
   const [isMounted, setIsMounted] = useState(false);
   const [notice, setNotice] = useState("");
   const items = useCart((state) => state.items);
@@ -59,7 +61,7 @@ const CartPage = () => {
         <h1 className="width-extra text-[2.375rem] font-black leading-none tracking-tight sm:text-display-md">Your bag</h1>
         {items.length > 0 && (
           <p className="text-graphite sm:text-lg">
-            {pairCount} {pairCount === 1 ? "pair" : "pairs"}
+            {w.count(pairCount)}
           </p>
         )}
       </div>
@@ -78,7 +80,7 @@ const CartPage = () => {
             <NoResults
               bare
               title="Your bag is empty."
-              body="Pick your EU size on the home page to see the pairs that fit."
+              body={w.simple ? `Everything for sale is on the home page.` : `Pick your ${w.shoe ? "EU size" : "size"} on the home page to see the ${w.items} that fit.`}
               actionLabel="Shop by size"
             />
           ) : (
