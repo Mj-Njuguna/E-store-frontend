@@ -8,6 +8,7 @@ import PropTypes from "prop-types";
 
 import { BRAND_FILTER_FROM, BrandPreview, BrandShape, sortBrands } from "@/components/brand-nav/brand-panel";
 import { loadBrandDetails } from "@/hooks/use-brand-details";
+import { useTemplate, useWords } from "@/hooks/use-template";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ const triggerClass = (expanded, active) =>
 
 /** Many brands: A-Z list on the left (with a name filter when long), the hovered or focused brand on the right. */
 const Directory = ({ brands, currentId, onNavigate }) => {
+  const w = useWords();
   const sorted = useMemo(() => sortBrands(brands), [brands]);
   const [query, setQuery] = useState("");
   const shown = query.trim()
@@ -42,18 +44,18 @@ const Directory = ({ brands, currentId, onNavigate }) => {
     <div className="grid grid-cols-[minmax(0,26rem)_1fr]">
       <div className="flex max-h-[min(70vh,36rem)] flex-col border-r border-ink/20 py-6 pr-8">
         <div className="flex items-baseline justify-between gap-4">
-          <p className="width-wide text-xl font-black">All brands</p>
+          <p className="width-wide text-xl font-black">All {w.groups}</p>
           <p className="text-sm text-graphite">{brands.length}</p>
         </div>
         {brands.length > BRAND_FILTER_FROM && (
           <label className="mt-4 flex h-10 items-center gap-2 border border-ink bg-paper px-3 focus-within:outline focus-within:outline-2 focus-within:outline-box">
             <Search size={16} aria-hidden="true" className="shrink-0 text-graphite" />
-            <span className="sr-only">Find a brand</span>
+            <span className="sr-only">Find a {w.group}</span>
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a brand"
+              placeholder={`Find a ${w.group}`}
               className="w-full bg-transparent text-sm placeholder:text-graphite focus:outline-none"
             />
           </label>
@@ -85,7 +87,7 @@ const Directory = ({ brands, currentId, onNavigate }) => {
             );
           })}
         </ul>
-        {shown.length === 0 && <p className="mt-3 text-sm text-graphite">No brand called &ldquo;{query}&rdquo;.</p>}
+        {shown.length === 0 && <p className="mt-3 text-sm text-graphite">No {w.group} called &ldquo;{query}&rdquo;.</p>}
       </div>
       <div className="min-w-0 py-6 pl-10">{active && <BrandPreview key={active.id} brand={active} layout="compact" onNavigate={onNavigate} />}</div>
     </div>
@@ -108,6 +110,8 @@ const BrandMenu = ({ brands }) => {
   const timer = useRef(null);
   const buttons = useRef({});
   const baseId = useId();
+  const w = useWords();
+  const { audience } = useTemplate();
   const currentId = brands.find((b) => pathname === `/category/${b.id}`)?.id;
 
   const clear = () => clearTimeout(timer.current);
@@ -147,13 +151,13 @@ const BrandMenu = ({ brands }) => {
   }, [brands]);
 
   const mouse = (e) => e.pointerType === "mouse";
-  const triggers = [{ id: "all", label: "Brand", active: Boolean(currentId) }];
+  const triggers = [{ id: "all", label: w.Group, active: Boolean(currentId) }];
 
   return (
     <div ref={rootRef} className="hidden self-stretch lg:flex" onPointerLeave={(e) => mouse(e) && later(close, CLOSE_DELAY)}>
       <nav aria-label="Shop" className="flex items-stretch">
         <ul className="flex items-stretch">
-          {GENDERS.map((g) => {
+          {(audience ? GENDERS : []).map((g) => {
             const href = genderPath(g.value);
             const active = pathname === href;
             return (
@@ -195,7 +199,7 @@ const BrandMenu = ({ brands }) => {
         <div
           id={`${baseId}-panel`}
           role="region"
-          aria-label="All brands"
+          aria-label={`All ${w.groups}`}
           onPointerEnter={(e) => mouse(e) && clear()}
           className="absolute inset-x-0 top-full z-40 border-b-2 border-ink bg-paper shadow-[0_24px_0_0_rgba(0,0,0,0.12)]"
         >

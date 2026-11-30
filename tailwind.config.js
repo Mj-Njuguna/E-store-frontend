@@ -12,17 +12,23 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Shoebox palette: concrete floor, white label stock, black print, box orange.
-        concrete: "#E6E6E3",
-        paper: "#FFFFFF",
-        ink: "#000000",
-        graphite: "#5C5C5A",
-        rule: "#C9C9C5",
-        box: "#FF4F00",
+        // Theme colours come from the shop's template (CSS variables set on <html>, see
+        // lib/templates.js themeVars). Names are from the first template, the shoebox:
+        // concrete floor, white label stock, black print, box orange.
+        concrete: "rgb(var(--c-canvas) / <alpha-value>)",
+        paper: "rgb(var(--c-paper) / <alpha-value>)",
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        graphite: "rgb(var(--c-muted) / <alpha-value>)",
+        rule: "rgb(var(--c-rule) / <alpha-value>)",
+        box: "rgb(var(--c-accent) / <alpha-value>)",
+        // Text and icons on a box (accent) fill: black on orange, white on cobalt.
+        "on-box": "rgb(var(--c-on-accent) / <alpha-value>)",
         mpesa: "#00843F",
       },
       fontFamily: {
         sans: ["var(--font-archivo)", "system-ui", "sans-serif"],
+        // The template's display face (Archivo, or Bricolage Grotesque for clothing).
+        display: ["var(--font-display, var(--font-archivo))", "system-ui", "sans-serif"],
       },
       fontSize: {
         // Modular scale (1.25) for body/UI; display sizes fluid.
@@ -44,8 +50,9 @@ module.exports = {
       addUtilities({
         ".width-condensed": { fontVariationSettings: '"wdth" 75' },
         ".width-normal": { fontVariationSettings: '"wdth" 100' },
-        ".width-wide": { fontVariationSettings: '"wdth" 112' },
-        ".width-extra": { fontVariationSettings: '"wdth" 125' },
+        // Wide type is display type: it also takes the template's display face.
+        ".width-wide": { fontVariationSettings: '"wdth" 112', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },
+        ".width-extra": { fontVariationSettings: '"wdth" 125', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },
         ".tabular": { fontVariantNumeric: "tabular-nums" },
       });
     }),

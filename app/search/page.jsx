@@ -4,6 +4,7 @@ import NoResults from "@/components/ui/no-results";
 import getCatalog from "@/actions/get-catalog";
 import getStorefront from "@/actions/get-storefront";
 import { readCatalogParams } from "@/lib/catalog-params";
+import { wordsOf } from "@/lib/templates";
 
 /**
  * @param {Object} props
@@ -22,6 +23,7 @@ export async function generateMetadata({ searchParams }) {
  */
 export default async function SearchPage({ searchParams }) {
   const store = await getStorefront();
+  const w = wordsOf(store.template);
   const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
   const catalog = current.q ? await getCatalog(query) : null;
 
@@ -37,15 +39,16 @@ export default async function SearchPage({ searchParams }) {
               basePath="/search"
               current={current}
               defaultSort={store.catalog.defaultSort}
+              template={store.template}
               pageSize={store.catalog.pageSize}
               fixed={{ q: current.q }}
               emptyState={
                 catalog.total === 0 && !current.size && !current.color && !current.category && !current.minPrice && !current.maxPrice ? (
                   <NoResults
                     bare
-                    title="No pairs match that search."
-                    body="Check the spelling, or search a brand or model name like Jordan or Samba."
-                    actionLabel="Shop by size instead"
+                    title={`No ${w.items} match that search.`}
+                    body={w.shoe ? "Check the spelling, or search a brand or model name like Jordan or Samba." : `Check the spelling, or search a ${w.group} or product name.`}
+                    actionLabel={w.simple ? "Shop everything instead" : "Shop by size instead"}
                   />
                 ) : undefined
               }
@@ -56,7 +59,7 @@ export default async function SearchPage({ searchParams }) {
         <>
           <h1 className="width-extra text-display-md font-black">Search</h1>
           <p className="mt-3 max-w-md text-graphite">
-            Use the search bar at the top to find pairs by brand, model or colour, for example Jordan, Samba or red.
+            {w.shoe ? "Use the search bar at the top to find pairs by brand, model or colour, for example Jordan, Samba or red." : `Use the search bar at the top to find ${w.items} by name, ${w.group} or colour.`}
           </p>
         </>
       )}

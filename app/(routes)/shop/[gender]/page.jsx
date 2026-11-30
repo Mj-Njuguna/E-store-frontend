@@ -7,6 +7,7 @@ import getCatalog from "@/actions/get-catalog";
 import getStorefront from "@/actions/get-storefront";
 import { readCatalogParams } from "@/lib/catalog-params";
 import { genderLabel, isShopGender } from "@/lib/gender";
+import { wordsOf } from "@/lib/templates";
 
 export const revalidate = 60;
 
@@ -16,7 +17,8 @@ export const revalidate = 60;
  */
 export async function generateMetadata({ params }) {
   const { gender } = await params;
-  return { title: isShopGender(gender) ? `${genderLabel(gender)} sneakers` : "Shop" };
+  const store = await getStorefront();
+  return { title: isShopGender(gender) ? `${genderLabel(gender)} ${store.template.name.toLowerCase()}` : "Shop" };
 }
 
 /**
@@ -28,11 +30,12 @@ export async function generateMetadata({ params }) {
  */
 export default async function GenderPage({ params, searchParams }) {
   const { gender } = await params;
-  if (!isShopGender(gender)) {
+  const store = await getStorefront();
+  // Shops without a Male / Female / Kids menu (General) have no gender pages.
+  if (!isShopGender(gender) || !store.template.audience) {
     notFound();
   }
-
-  const store = await getStorefront();
+  const w = wordsOf(store.template);
   const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
   // The gender comes from the path, not a filter.
   delete current.gender;
@@ -51,10 +54,11 @@ export default async function GenderPage({ params, searchParams }) {
         fixed={{ gender }}
         hidden={["gender"]}
         defaultSort={store.catalog.defaultSort}
+        template={store.template}
         pageSize={store.catalog.pageSize}
         emptyState={
           genderOnly.total === 0 ? (
-            <NoResults bare title={`No ${genderLabel(gender).toLowerCase()} pairs listed yet.`} body="New pairs are added as they come in." actionLabel="Shop all pairs" />
+            <NoResults bare title={`No ${genderLabel(gender).toLowerCase()} ${w.items} listed yet.`} body={`New ${w.items} are added as they come in.`} actionLabel={`Shop all ${w.items}`} />
           ) : undefined
         }
       />

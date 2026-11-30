@@ -3,6 +3,8 @@
 import { createContext, useContext } from "react";
 import { create } from "zustand";
 
+import { FALLBACK_TEMPLATE } from "@/lib/templates";
+
 /**
  * The current shop's rules and API, from the admin settings. Rendering code
  * reads them from React context (set per request by <ShopSettings>), so
@@ -15,6 +17,8 @@ export const SHOP_DEFAULTS = {
   maxPerOrder: 2,
   /** Delivery options at checkout: [{ id, label, courier, fee, eta, destination }]. */
   delivery: [],
+  /** What kind of shop: words, size system, label style (lib/templates.js). */
+  template: FALLBACK_TEMPLATE,
   /** This shop's store-scoped API, e.g. https://…/api/<storeId>. */
   apiBase: process.env.NEXT_PUBLIC_API_URL,
 };

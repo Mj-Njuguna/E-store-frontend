@@ -13,10 +13,10 @@ Counter.propTypes = { index: PropTypes.number.isRequired, count: PropTypes.numbe
 
 export const ArrowButtons = ({ onPrev, onNext, className }) => (
   <span className={cn("flex", className)}>
-    <button type="button" onClick={onPrev} aria-label="Previous photo" className="flex h-12 w-12 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box">
+    <button type="button" onClick={onPrev} aria-label="Previous photo" className="flex h-12 w-12 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box hover:text-on-box">
       <ChevronLeft size={22} aria-hidden="true" />
     </button>
-    <button type="button" onClick={onNext} aria-label="Next photo" className="-ml-px flex h-12 w-12 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box">
+    <button type="button" onClick={onNext} aria-label="Next photo" className="-ml-px flex h-12 w-12 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box hover:text-on-box">
       <ChevronRight size={22} aria-hidden="true" />
     </button>
   </span>

@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 const VARIANTS = {
   // Box orange with black text (white on orange fails contrast).
-  primary: "bg-box text-ink border-ink hover:bg-ink hover:text-paper",
+  primary: "bg-box text-on-box border-ink hover:bg-ink hover:text-paper",
   secondary: "bg-paper text-ink border-ink hover:bg-ink hover:text-paper",
-  ink: "bg-ink text-paper border-ink hover:bg-box hover:text-ink",
+  ink: "bg-ink text-paper border-ink hover:bg-box hover:text-on-box",
   // M-Pesa green is reserved for the payment action only.
   mpesa: "bg-mpesa text-paper border-mpesa hover:bg-ink hover:border-ink",
 };

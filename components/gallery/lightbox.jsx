@@ -69,7 +69,7 @@ const Lightbox = ({ images, name, startAt, onClose }) => {
               onClick={() => setZoom(zoom ? null : { x: 50, y: 50 })}
               aria-label={zoom ? "Zoom out" : "Zoom in"}
               aria-pressed={Boolean(zoom)}
-              className="flex h-11 w-11 items-center justify-center border border-ink transition-colors hover:bg-box"
+              className="flex h-11 w-11 items-center justify-center border border-ink transition-colors hover:bg-box hover:text-on-box"
             >
               {zoom ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
             </button>

@@ -11,7 +11,7 @@ const AnnouncementBar = ({ announcement }) => {
   const content = <span className="font-semibold">{announcement.text}</span>;
 
   return (
-    <div className="border-b border-ink bg-box px-4 py-2 text-center text-sm text-ink">
+    <div className="on-box border-b border-ink px-4 py-2 text-center text-sm">
       {announcement.link ? (
         isExternal ? (
           <a href={announcement.link} className="underline-offset-4 hover:underline" rel="noopener noreferrer">

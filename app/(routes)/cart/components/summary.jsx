@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { refreshAfterPayment } from "../actions";
 import DeliveryChoice from "./delivery-choice";
 import useShop from "@/hooks/use-shop";
+import { useWords } from "@/hooks/use-template";
 
 // How often to poll for payment status (ms)
 const POLL_INTERVAL = 4000;
@@ -71,6 +72,7 @@ async function readBody(res) {
 const api = () => useShop.getState().apiBase;
 
 export default function Summary({ onPricesSynced }) {
+  const w = useWords();
   const { userId, getToken } = useAuth();
   const items = useCart((state) => state.items);
   const totalCents = useCart(selectTotalCents);
@@ -309,7 +311,7 @@ export default function Summary({ onPricesSynced }) {
 
   const panel = "border-2 border-ink bg-paper";
   const count = items.reduce((n, item) => n + (item.quantity || 1), 0);
-  const pairs = `${count} ${count === 1 ? "pair" : "pairs"}`;
+  const pairs = w.count(count);
 
   if (step === STEPS.PENDING) {
     const progress = 1 - secondsLeft / (POLL_TIMEOUT / 1000);
@@ -379,14 +381,14 @@ export default function Summary({ onPricesSynced }) {
           {orderId && (
             <Link
               href={`/orders/${orderId}`}
-              className="mt-4 flex h-[3.25rem] items-center justify-center border border-ink bg-ink font-bold text-paper transition-colors hover:bg-box hover:text-ink"
+              className="mt-4 flex h-[3.25rem] items-center justify-center border border-ink bg-ink font-bold text-paper transition-colors hover:bg-box hover:text-on-box"
             >
               View order and receipt
             </Link>
           )}
           <Link
             href="/"
-            className="mt-3 flex h-[3.25rem] items-center justify-center border border-ink bg-box font-bold transition-colors hover:bg-ink hover:text-paper"
+            className="mt-3 flex h-[3.25rem] items-center justify-center border border-ink bg-box font-bold text-on-box transition-colors hover:bg-ink hover:text-paper"
           >
             Keep shopping
           </Link>

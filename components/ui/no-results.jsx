@@ -7,10 +7,10 @@ import Container from "@/components/ui/container";
  * Empty state: says what's missing and what to do next.
  */
 const NoResults = ({
-  title = "No pairs match.",
+  title = "Nothing matches.",
   body = "Try another size or colour, or clear the filters.",
   actionHref = "/",
-  actionLabel = "Shop all pairs",
+  actionLabel = "Shop everything",
   bare = false,
 }) => {
   const content = (

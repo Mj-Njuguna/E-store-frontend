@@ -87,7 +87,7 @@ const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
             type="button"
             onClick={toggle}
             aria-label={playing ? "Pause video" : "Play video"}
-            className="absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center border border-ink bg-paper text-ink transition-colors hover:bg-box sm:bottom-4 sm:right-4"
+            className="absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center border border-ink bg-paper text-ink transition-colors hover:bg-box hover:text-on-box sm:bottom-4 sm:right-4"
           >
             {playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
           </button>

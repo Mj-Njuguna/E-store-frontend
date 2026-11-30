@@ -10,6 +10,8 @@ import getProduct from "@/actions/get-product";
 import getProducts from "@/actions/get-products";
 import { sentenceCase } from "@/lib/format";
 import { sizesInStock } from "@/lib/variants";
+import getStorefront from "@/actions/get-storefront";
+import { compareSizes, wordsOf } from "@/lib/templates";
 
 export const revalidate = 30;
 
@@ -19,12 +21,13 @@ export const revalidate = 30;
  */
 export async function generateMetadata({ params }) {
   const { productId } = await params;
-  const product = await getProduct(productId);
-  if (!product) return { title: "Pair not found" };
+  const [product, store] = await Promise.all([getProduct(productId), getStorefront()]);
+  const w = wordsOf(store.template);
+  if (!product) return { title: `${w.Item} not found` };
   const name = product.name.replace(/\b\w/g, (c) => c.toUpperCase());
   return {
     title: name,
-    description: `${name} in ${product.color?.name}${sizesInStock(product).length ? `, EU ${sizesInStock(product).join(", ")}` : ""}. Pay with M-Pesa.`,
+    description: `${name} in ${product.color?.name}${sizesInStock(product).length && !w.simple ? `, ${w.shoe ? "EU " : "sizes "}${[...sizesInStock(product)].sort(compareSizes).join(", ")}` : ""}. Pay with M-Pesa.`,
   };
 }
 
@@ -34,7 +37,8 @@ export async function generateMetadata({ params }) {
  */
 export default async function ProductPage({ params }) {
   const { productId } = await params;
-  const product = await getProduct(productId);
+  const [product, store] = await Promise.all([getProduct(productId), getStorefront()]);
+  const w = wordsOf(store.template);
 
   if (!product) {
     notFound();
@@ -69,7 +73,7 @@ export default async function ProductPage({ params }) {
       </div>
 
       <div className="mt-24">
-        <ProductList title={`More from ${sentenceCase(product.category?.name) || "this brand"}`} items={related} />
+        <ProductList title={`More from ${sentenceCase(product.category?.name) || `this ${w.group}`}`} items={related} />
       </div>
     </Container>
   );

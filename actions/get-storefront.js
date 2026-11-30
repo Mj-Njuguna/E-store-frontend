@@ -4,10 +4,13 @@
  */
 import { normalizeLogo } from "@/lib/logo";
 import { apiBase } from "@/lib/tenant";
+import { FALLBACK_TEMPLATE, normalizeTemplate } from "@/lib/templates";
 
 
 export const DEFAULT_STOREFRONT = {
   name: "E-Shop",
+  /** What kind of shop (words, sizes, label, look); see lib/templates.js. */
+  template: FALLBACK_TEMPLATE,
   logoUrl: "",
   faviconUrl: "",
   logo: normalizeLogo({}, "E-Shop"),
@@ -23,10 +26,8 @@ export const DEFAULT_STOREFRONT = {
   delivery: [],
 };
 
-export const HERO_DEFAULTS = {
-  title: "Sneakers in your size.",
-  text: "Every pair here is one size, one colour. Tap your EU size and the pairs that fit move to the front.",
-};
+/** The hero when the owner hasn't written one: the template's. */
+export const heroDefaults = (template) => ({ title: template.home.heroTitle, text: template.home.heroText });
 
 const getStorefront = async () => {
   try {
@@ -38,6 +39,7 @@ const getStorefront = async () => {
       ...DEFAULT_STOREFRONT,
       ...data,
       name,
+      template: normalizeTemplate(data.template),
       logo: normalizeLogo(data, name),
       hero: { ...DEFAULT_STOREFRONT.hero, ...(data.hero ?? {}) },
       catalog: { ...DEFAULT_STOREFRONT.catalog, ...(data.catalog ?? {}) },

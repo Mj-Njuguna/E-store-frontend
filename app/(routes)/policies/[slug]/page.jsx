@@ -66,10 +66,10 @@ export default async function PolicyPage({ params }) {
         </article>
 
         {whatsapp && (
-          <aside className="border-2 border-ink bg-box p-5">
+          <aside className="on-box border-2 border-ink p-5">
             <p className="text-xs">Questions</p>
             <p className="width-wide mt-2 text-[1.375rem] font-black leading-tight">Ask before you buy.</p>
-            <p className="mt-2 text-[0.9375rem]">Send your size on WhatsApp and we&apos;ll tell you what fits.</p>
+            <p className="mt-2 text-[0.9375rem]">{store.template.sizes.system === "simple" ? "Message us on WhatsApp with any question." : "Send your size on WhatsApp and we'll tell you what fits."}</p>
             <a
               href={whatsapp.href}
               target="_blank"

@@ -4,23 +4,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import BoxLabel from "@/components/ui/box-label";
+import ProductLabel from "@/components/ui/product-label";
 import useCart from "@/hooks/use-cart";
 import { useSavedSize } from "@/hooks/use-my-size";
+import { useWords } from "@/hooks/use-template";
 import { formatKES } from "@/lib/format";
 import { defaultVariant, sizesInStock } from "@/lib/variants";
 import { cn } from "@/lib/utils";
 import { ProductPropType } from "@/types";
 
 /**
- * A pair in the grid: the shoe on white label stock, with its box label underneath.
+ * A product in the grid: the photo on white label stock, with the shop's label underneath.
  * The whole card links to the product; the + button adds straight to the bag.
  */
 const ProductCard = ({ data, priority = false }) => {
   const addItem = useCart((state) => state.addItem);
   const mySize = useSavedSize();
+  const w = useWords();
   const sizes = sizesInStock(data);
-  const fitsMe = Boolean(mySize) && sizes.includes(mySize);
+  const fitsMe = Boolean(mySize) && !w.simple && sizes.includes(mySize);
   const isSold = Boolean(data.isSold) || sizes.length === 0;
   // The + adds straight away when the size is obvious (saved size, or the only one); otherwise it opens the pair.
   const quick = isSold ? null : defaultVariant(data, mySize);
@@ -41,7 +43,7 @@ const ProductCard = ({ data, priority = false }) => {
           <span className="absolute inset-x-0 bottom-0 bg-ink py-1.5 text-center text-sm font-bold text-paper">Sold out</span>
         )}
         {fitsMe && !isSold && (
-          <span className="absolute left-0 top-0 bg-box px-2 py-1 text-xs font-bold text-ink">
+          <span className="absolute left-0 top-0 bg-box px-2 py-1 text-xs font-bold text-on-box">
             Your size
           </span>
         )}
@@ -62,22 +64,22 @@ const ProductCard = ({ data, priority = false }) => {
         </p>
       </div>
 
-      <BoxLabel size={data.size} sizes={sizes} color={data.color} className="mx-3 mb-3" />
+      <ProductLabel size={data.size} sizes={sizes} color={data.color} className="mx-3 mb-3" />
 
       {quick ? (
         <button
           type="button"
           onClick={() => addItem(data, quick)}
-          aria-label={`Add ${data.name}, EU ${quick.size?.value}, to bag`}
-          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
+          aria-label={`Add ${data.name}${w.simple ? "" : `, ${w.shoe ? `EU ${quick.size?.value}` : quick.size?.name}`}, to bag`}
+          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box hover:text-on-box"
         >
           <Plus size={18} strokeWidth={2.5} />
         </button>
       ) : !isSold && (
         <Link
           href={`/product/${data.id}`}
-          aria-label={`Choose a size for ${data.name}`}
-          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box"
+          aria-label={`Choose a ${w.shoe ? "size" : w.sizeLabel.toLowerCase()} for ${data.name}`}
+          className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box hover:text-on-box"
         >
           <Plus size={18} strokeWidth={2.5} />
         </Link>

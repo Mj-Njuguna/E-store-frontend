@@ -9,10 +9,11 @@ import PropTypes from "prop-types";
 import Container from "@/components/ui/container";
 import ProductCard from "@/components/ui/product-card";
 import useMySize, { useSavedSize } from "@/hooks/use-my-size";
+import { useWords } from "@/hooks/use-template";
 import { cn } from "@/lib/utils";
 
 /**
- * Home hero + grid. The in-stock EU sizes are the headline; each is a link
+ * Home hero + grid. The in-stock sizes (EU for shoes, S–XL for clothes) are the headline; each is a link
  * (/?size=38) so the server filters and pages the catalog. The chosen size is
  * remembered and re-applied on the next visit.
  */
@@ -22,6 +23,9 @@ const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => 
   const setSize = useMySize((state) => state.setSize);
   const clearSize = useMySize((state) => state.clearSize);
   const reduceMotion = useReducedMotion();
+  const w = useWords();
+  // A "One size" shop, or one with a single size, has nothing to pick here.
+  const showSizes = !w.simple && sizes.length > 1;
 
   // Re-apply a remembered size when arriving without one in the URL.
   useEffect(() => {
@@ -48,7 +52,8 @@ const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => 
           </h1>
           {hero.text && <p className="mt-4 max-w-xl text-lg text-graphite">{hero.text}</p>}
 
-          <nav aria-label="Shop by EU size" className="mt-10 flex flex-wrap items-end gap-x-2 gap-y-3 sm:gap-x-4">
+          {showSizes && (
+          <nav aria-label={`Shop by ${w.sizeLabel}`} className="mt-10 flex flex-wrap items-end gap-x-2 gap-y-3 sm:gap-x-4">
             {sizes.map((size) => {
               const isSelected = size === selected;
               return (
@@ -58,12 +63,12 @@ const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => 
                   scroll={false}
                   onClick={() => (isSelected ? clearSize() : setSize(size))}
                   aria-current={isSelected ? "true" : undefined}
-                  aria-label={isSelected ? `EU ${size}, selected. Show all sizes` : `EU ${size}`}
+                  aria-label={isSelected ? `${w.size(size)}, selected. Show all sizes` : w.size(size)}
                   className={cn(
                     "width-extra tabular border border-transparent px-2 text-display-xl font-black leading-none transition-colors",
                     isSelected
-                      ? "border-ink bg-box text-ink"
-                      : "text-transparent [-webkit-text-stroke:2px_#000] hover:bg-paper hover:text-ink hover:[-webkit-text-stroke:0]"
+                      ? "border-ink bg-box text-on-box"
+                      : "text-transparent [-webkit-text-stroke:2px_rgb(var(--c-ink))] hover:bg-paper hover:text-ink hover:[-webkit-text-stroke:0]"
                   )}
                 >
                   {size}
@@ -71,19 +76,22 @@ const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => 
               );
             })}
           </nav>
+          )}
 
           <p className="mt-6 text-[0.9375rem]" aria-live="polite">
             {selected ? (
               <>
                 <span className="font-bold">
-                  {total} {total === 1 ? "pair fits" : "pairs fit"} EU {selected}.
+                  {w.count(total)} {total === 1 ? "fits" : "fit"} {w.size(selected)}.
                 </span>{" "}
                 <Link href="/" scroll={false} onClick={clearSize} className="underline underline-offset-4 hover:text-graphite">
                   Show all sizes
                 </Link>
               </>
             ) : (
-              <span className="text-graphite">{total} pairs for sale. Pick your size to see the ones that fit.</span>
+              <span className="text-graphite">
+                {w.count(total)} for sale.{showSizes && " Pick your size to see the ones that fit."}
+              </span>
             )}
           </p>
         </Container>

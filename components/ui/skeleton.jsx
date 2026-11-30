@@ -35,7 +35,7 @@ GridSkeleton.propTypes = {
  * Catalog page (brand, Male/Female/Kids, search) while loading: the same
  * toolbar, filter sidebar and three-up grid the page settles into.
  */
-export const CatalogSkeleton = ({ banner = false, label = "Loading pairs" }) => (
+export const CatalogSkeleton = ({ banner = false, label = "Loading" }) => (
   <div className="mx-auto w-full max-w-page px-4 sm:px-6 lg:px-10">
     <span role="status" className="sr-only">{label}</span>
     {banner && <Skeleton className="mt-6 aspect-[16/9] w-full sm:aspect-[3/1]" />}

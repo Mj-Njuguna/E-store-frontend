@@ -104,7 +104,7 @@ const Gallery = ({ images = [], name = "" }) => {
           type="button"
           onClick={() => setViewing(index)}
           aria-label="Open photos full screen"
-          className="absolute right-4 top-4 hidden h-10 items-center gap-2 border border-ink bg-paper px-3 text-sm font-semibold transition-colors hover:bg-box sm:flex"
+          className="absolute right-4 top-4 hidden h-10 items-center gap-2 border border-ink bg-paper px-3 text-sm font-semibold transition-colors hover:bg-box hover:text-on-box sm:flex"
         >
           <Maximize2 size={16} aria-hidden="true" />
           Zoom

@@ -5,6 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 import PropTypes from "prop-types";
 
 import { cn } from "@/lib/utils";
+import { useWords } from "@/hooks/use-template";
 
 const STORAGE_KEY = "catalog-filters-hidden";
 
@@ -15,6 +16,7 @@ const STORAGE_KEY = "catalog-filters-hidden";
  * to give the pairs the full width; the choice is remembered on this device.
  */
 const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }) => {
+  const w = useWords();
   const [hidden, setHidden] = useState(false);
   const [animate, setAnimate] = useState(false);
   const asideRef = useRef(null);
@@ -54,7 +56,7 @@ const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }
           <div className="flex min-w-0 items-baseline gap-3">
             {heading}
             <p className="tabular shrink-0 text-graphite" aria-live="polite">
-              {count} {count === 1 ? "pair" : "pairs"}
+              {w.count(count)}
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
