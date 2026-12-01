@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { Pause, Play } from "lucide-react";
 import PropTypes from "prop-types";
 
@@ -27,8 +27,35 @@ const deliveryUrl = (url, width) =>
  * than the cap keeps its full image, centred, and the sides are filled with a
  * soft blurred copy of it. Without a known size it falls back to a fixed
  * 16:9 / 3:1 frame, cropped to fit.
+ *
+ * Phones (under 640px): when the store added a phone image (e.g. 1080x720),
+ * it replaces the banner there, in its own shape; the browser downloads only
+ * the image for its screen. A phone image also means no video on phones (the
+ * wide video wouldn't fit the taller frame).
  */
-const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
+const PHONE_QUERY = "(max-width: 639px)";
+
+/** The banner image, or a <picture> that swaps in the phone image under 640px. */
+const BannerImage = ({ imageUrl, mobileImageUrl, contain }) => {
+  const className = contain ? "object-contain" : "object-cover";
+  if (!mobileImageUrl) {
+    return <Image src={imageUrl} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className={className} />;
+  }
+  const common = { alt: "", fill: true, priority: true };
+  const { props: phone } = getImageProps({ ...common, src: mobileImageUrl, sizes: "100vw" });
+  const { props: desktop } = getImageProps({ ...common, src: imageUrl, sizes: "(min-width: 1440px) 1360px, 100vw" });
+  return (
+    <picture>
+      <source media={PHONE_QUERY} srcSet={phone.srcSet} sizes={phone.sizes} />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt="" comes from getImageProps */}
+      <img {...desktop} className={className} />
+    </picture>
+  );
+};
+
+BannerImage.propTypes = { imageUrl: PropTypes.string.isRequired, mobileImageUrl: PropTypes.string, contain: PropTypes.bool };
+
+const BillboardMedia = ({ imageUrl, videoUrl, size, mobileImageUrl, mobileSize, className }) => {
   const videoRef = useRef(null);
   const boxRef = useRef(null);
   const [src, setSrc] = useState(null);
@@ -39,14 +66,21 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
   useEffect(() => {
     if (!videoUrl) return undefined;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const phone = window.matchMedia(PHONE_QUERY);
     const decide = () => {
       const saveData = Boolean(navigator.connection?.saveData);
-      setSrc(motion.matches || saveData ? null : deliveryUrl(videoUrl, window.innerWidth <= 640 ? 800 : 1600));
+      // With a phone image, phones show it instead of the (wide) video.
+      const phoneImage = Boolean(mobileImageUrl) && phone.matches;
+      setSrc(motion.matches || saveData || phoneImage ? null : deliveryUrl(videoUrl, window.innerWidth <= 640 ? 800 : 1600));
     };
     decide();
     motion.addEventListener?.("change", decide);
-    return () => motion.removeEventListener?.("change", decide);
-  }, [videoUrl]);
+    phone.addEventListener?.("change", decide);
+    return () => {
+      motion.removeEventListener?.("change", decide);
+      phone.removeEventListener?.("change", decide);
+    };
+  }, [videoUrl, mobileImageUrl]);
 
   // Play only while at least a quarter of the banner is on screen.
   useEffect(() => {
@@ -79,14 +113,22 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
   return (
     <div
       ref={boxRef}
-      style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
+      // Shape per screen: the phone image's on phones (when there is one), the banner's above.
+      style={
+        size
+          ? {
+              "--ar": `${size.width} / ${size.height}`,
+              "--ar-phone": mobileImageUrl && mobileSize ? `${mobileSize.width} / ${mobileSize.height}` : `${size.width} / ${size.height}`,
+            }
+          : undefined
+      }
       className={cn(
         // The border is an outline drawn over the image: a real border would take 1px off each
         // side inside the box, so a 3:1 image would no longer match the 3:1 box (1-2px of fill).
         "relative overflow-hidden bg-[#ECEEEE] outline outline-1 -outline-offset-1 outline-ink",
         // Full width always: with a set width, the height cap trims height only (the sides get the
         // blurred fill). 70vh lets a full-width 3:1 banner fit on laptops (it needs about 66%).
-        size ? "w-full max-h-[min(70vh,32rem)]" : "aspect-[16/9] sm:aspect-[3/1]",
+        size ? "w-full max-h-[min(70vh,32rem)] [aspect-ratio:var(--ar-phone)] sm:[aspect-ratio:var(--ar)]" : "aspect-[16/9] sm:aspect-[3/1]",
         className
       )}
     >
@@ -94,16 +136,7 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
         // Fills the sides when the height cap leaves room; hidden behind the image otherwise.
         <Image src={blurredUrl(imageUrl)} alt="" fill priority sizes="400px" aria-hidden="true" className="scale-110 object-cover opacity-70 blur-xl" />
       )}
-      {imageUrl && (
-        <Image
-          src={imageUrl}
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1440px) 1360px, 100vw"
-          className={size ? "object-contain" : "object-cover"}
-        />
-      )}
+      {imageUrl && <BannerImage imageUrl={imageUrl} mobileImageUrl={mobileImageUrl || undefined} contain={Boolean(size)} />}
       {src && (
         <>
           <video
@@ -135,6 +168,9 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
 BillboardMedia.propTypes = {
   imageUrl: PropTypes.string,
   videoUrl: PropTypes.string,
+  /** The phone image (optional) and its size: replaces the banner under 640px. */
+  mobileImageUrl: PropTypes.string,
+  mobileSize: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
   /** The image's { width, height } (lib/image-info.js); sets the banner's shape. */
   size: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
   className: PropTypes.string,

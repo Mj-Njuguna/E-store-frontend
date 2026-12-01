@@ -50,14 +50,24 @@ export default async function CategoryPage({ params, searchParams }) {
   ]);
   const brandTotal = brandOnly.total;
   const banner = category.billboard?.imageUrl;
-  const bannerSize = banner ? await getImageSize(banner) : null;
+  const phoneBanner = category.billboard?.mobileImageUrl || "";
+  const [bannerSize, phoneBannerSize] = await Promise.all([
+    banner ? getImageSize(banner) : null,
+    phoneBanner ? getImageSize(phoneBanner) : null,
+  ]);
 
   return (
     <>
       {banner && (
         <Container className="pt-6">
           {/* The billboard is imagery only: its name is an internal label. */}
-          <BillboardMedia imageUrl={banner} videoUrl={category.billboard?.videoUrl} size={bannerSize} />
+          <BillboardMedia
+            imageUrl={banner}
+            videoUrl={category.billboard?.videoUrl}
+            size={bannerSize}
+            mobileImageUrl={phoneBanner}
+            mobileSize={phoneBannerSize}
+          />
         </Container>
       )}
 
