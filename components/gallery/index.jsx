@@ -31,8 +31,10 @@ const Gallery = ({ images = [], name = "" }) => {
 
   return (
     <div className={cn(many && "lg:grid lg:grid-cols-[5.5rem_minmax(0,1fr)] lg:gap-4")}>
+      {/* The strip spills 4px past its column with 4px padding: the selected
+          thumbnail's outline sits outside it and would be clipped by the scroll box. */}
       {many && (
-        <ul aria-label="Photos" className="hidden max-h-[calc(100vh-8rem)] flex-col gap-2.5 overflow-y-auto pr-1 lg:flex">
+        <ul aria-label="Photos" className="no-scrollbar -m-1 hidden max-h-[calc(100vh-7.5rem)] flex-col gap-2.5 overflow-y-auto p-1 pr-2 lg:flex">
           {images.map((image, i) => (
             <li key={image.id}>
               <button
