@@ -59,6 +59,14 @@
 }
 
 @layer utilities {
+  /* Scrolls by wheel, touch and keyboard, without a visible scrollbar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   /* A panel filled with the accent (footer, announcement): everything printed in
      ink inside it uses the accent's text colour instead. */
   .on-box {

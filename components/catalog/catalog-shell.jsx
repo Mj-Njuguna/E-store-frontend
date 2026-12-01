@@ -84,11 +84,13 @@ const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }
           className={cn(
             "sticky top-[calc(var(--nav-offset)+5.5rem)] hidden shrink-0 overflow-hidden lg:block",
             animate && "transition-[width,margin,opacity,top] duration-300 ease-out motion-reduce:transition-none",
-            hidden ? "mr-0 w-0 opacity-0" : "mr-10 w-64 opacity-100"
+            // Shown: 6px wider and pulled 6px left, so rings and focus outlines on the
+            // left edge aren't clipped while the filters stay in line with the page.
+            hidden ? "mr-0 w-0 opacity-0" : "-ml-1.5 mr-10 w-[16.375rem] opacity-100"
           )}
         >
           {/* Fixed width inside, so the filters don't reflow while the panel slides. */}
-          <div className="max-h-[calc(100vh-10.5rem)] w-64 overflow-y-auto pr-2">{sidebar}</div>
+          <div className="no-scrollbar max-h-[calc(100vh-10.5rem)] w-[16.375rem] overflow-y-auto pl-1.5 pr-2 pt-1">{sidebar}</div>
         </aside>
         <div className="min-w-0 flex-1">{children}</div>
       </div>

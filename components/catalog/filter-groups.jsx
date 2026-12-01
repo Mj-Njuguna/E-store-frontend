@@ -230,7 +230,7 @@ const FilterGroups = ({ facets, selection, hidden = [], onToggle, onPrice }) => 
                   >
                     <span
                       aria-hidden="true"
-                      className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border", selected ? "border-ink ring-2 ring-box ring-offset-2 ring-offset-paper" : "border-ink/40")}
+                      className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border", selected ? "border-ink outline outline-2 outline-offset-2 outline-box" : "border-ink/40")}
                       style={{ backgroundColor: c.value }}
                     />
                     <span className="min-w-0 flex-1 truncate text-sm">{sentenceCase(c.name)}</span>
