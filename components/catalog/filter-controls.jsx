@@ -121,7 +121,7 @@ export const MobileFilters = ({ facets, current, basePath, hidden = [], fixed = 
               <X size={18} />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto px-4">
+          <div className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1">
             <FilterGroups
               facets={preview.facets}
               selection={toSelection(draft)}
