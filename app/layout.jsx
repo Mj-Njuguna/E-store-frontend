@@ -1,4 +1,4 @@
-import { Archivo, Bricolage_Grotesque } from "next/font/google";
+import { Archivo, Bricolage_Grotesque, Fraunces, Syne, Unbounded } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 
 import NavbarServer from "@/components/navbar-server";
@@ -30,7 +30,18 @@ const bricolage = Bricolage_Grotesque({
   preload: false,
 });
 
-const DISPLAY_FONTS = { archivo: "var(--font-archivo)", bricolage: "var(--font-bricolage)" };
+// Fonts a shop can pick on its Theme page. Not preloaded: a page only downloads the one it uses.
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", preload: false });
+const syne = Syne({ subsets: ["latin"], variable: "--font-syne", display: "swap", preload: false });
+const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", display: "swap", preload: false });
+
+const DISPLAY_FONTS = {
+  archivo: "var(--font-archivo)",
+  bricolage: "var(--font-bricolage)",
+  fraunces: "var(--font-fraunces)",
+  syne: "var(--font-syne)",
+  unbounded: "var(--font-unbounded)",
+};
 
 export async function generateMetadata() {
   const store = await getStorefront();
@@ -52,11 +63,12 @@ export default async function RootLayout({ children }) {
     <ClerkProvider>
       <html
         lang="en"
-        className={`${archivo.variable} ${bricolage.variable}`}
+        className={`${archivo.variable} ${bricolage.variable} ${fraunces.variable} ${syne.variable} ${unbounded.variable}`}
         data-template={store.template.id}
+        data-corners={store.template.theme.corners}
         // Which shop this page is for: the bag is saved per shop (lib/cart-storage.js).
         data-store={storeId}
-        style={{ ...themeVars(store.template), "--font-display": DISPLAY_FONTS[store.template.theme.font] }}
+        style={{ ...themeVars(store.template), "--font-display": DISPLAY_FONTS[store.template.theme.font] ?? DISPLAY_FONTS.archivo }}
       >
         <body className="flex min-h-full flex-col font-sans">
           <a

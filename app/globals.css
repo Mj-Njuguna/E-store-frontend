@@ -58,6 +58,15 @@
   }
 }
 
+/* "Slightly rounded" corners (Theme page): every fully bordered box, button and field, unless
+   it sets its own rounding (round swatches, pill chips). Cards clip their photo to the curve. */
+html[data-corners="rounded"] :is(article, button, input, select, textarea, [class~="border"], [class~="border-2"]):not([class*="rounded"]) {
+  border-radius: 6px;
+}
+html[data-corners="rounded"] article:not([class*="rounded"]) {
+  overflow: hidden;
+}
+
 @layer utilities {
   /* Scrolls by wheel, touch and keyboard, without a visible scrollbar. */
   .no-scrollbar {
