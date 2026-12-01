@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/tenant";
+import { catalogFetch } from "@/lib/cache-tags";
 /**
  * Get all categories
  * @returns {Promise<Array>} Array of categories
@@ -6,7 +7,7 @@ import { apiBase } from "@/lib/tenant";
 
 const getCategories = async () => {
   try {
-    const res = await fetch(`${await apiBase()}/categories`);
+    const res = await fetch(`${await apiBase()}/categories`, catalogFetch);
 
     if (!res.ok) {
       return [];

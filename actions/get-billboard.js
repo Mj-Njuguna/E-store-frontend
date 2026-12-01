@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/tenant";
+import { catalogFetch } from "@/lib/cache-tags";
 /**
  * Get a billboard by ID
  * @param {string} id - Billboard ID
@@ -7,7 +8,7 @@ import { apiBase } from "@/lib/tenant";
 
 const getBillboard = async (id) => {
   try {
-    const res = await fetch(`${await apiBase()}/billboards/${id}`);
+    const res = await fetch(`${await apiBase()}/billboards/${id}`, catalogFetch);
 
     if (!res.ok) {
       return null;

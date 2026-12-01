@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/tenant";
+import { catalogFetch } from "@/lib/cache-tags";
 /**
  * Get all available colors
  * @returns {Promise<Array>} Array of color objects
@@ -6,7 +7,7 @@ import { apiBase } from "@/lib/tenant";
 
 const getColors = async () => {
   try {
-    const res = await fetch(`${await apiBase()}/colors`);
+    const res = await fetch(`${await apiBase()}/colors`, catalogFetch);
 
     if (!res.ok) {
       console.error(`Failed to fetch colors: ${res.status}`);
