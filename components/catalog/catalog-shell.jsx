@@ -50,7 +50,8 @@ const CatalogShell = ({ heading, count, sidebar, mobileFilters, sort, children }
   };
 
   return (
-    <div>
+    // data-filters lets the results grid add a column when the sidebar is hidden.
+    <div className="group/catalog" data-filters={hidden ? "hidden" : "shown"}>
       <div className="z-20 border-b border-ink bg-concrete sticky-under-nav lg:sticky lg:top-[var(--nav-offset)]">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
           <div className="flex min-w-0 items-baseline gap-3">
