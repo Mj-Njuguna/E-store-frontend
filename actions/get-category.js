@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/tenant";
+import { catalogFetch } from "@/lib/cache-tags";
 /**
  * Get a single category by ID
  * @param {string} id - Category ID
@@ -12,9 +13,7 @@ const getCategory = async (id) => {
   }
 
   try {
-    const res = await fetch(`${await apiBase()}/categories/${id}`, { 
-      next: { revalidate: 60 } // Cache for 1 minute
-    });
+    const res = await fetch(`${await apiBase()}/categories/${id}`, catalogFetch);
 
     if (!res.ok) {
       throw new Error(`Failed to fetch category: ${res.status}`);
