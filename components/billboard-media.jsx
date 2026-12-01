@@ -81,9 +81,12 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
       ref={boxRef}
       style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
       className={cn(
-        "relative overflow-hidden border border-ink bg-[#ECEEEE]",
-        // Full width always: with a set width, the height cap trims height only (the sides get the blurred fill).
-        size ? "w-full max-h-[min(60vh,32rem)]" : "aspect-[16/9] sm:aspect-[3/1]",
+        // The border is an outline drawn over the image: a real border would take 1px off each
+        // side inside the box, so a 3:1 image would no longer match the 3:1 box (1-2px of fill).
+        "relative overflow-hidden bg-[#ECEEEE] outline outline-1 -outline-offset-1 outline-ink",
+        // Full width always: with a set width, the height cap trims height only (the sides get the
+        // blurred fill). 70vh lets a full-width 3:1 banner fit on laptops (it needs about 66%).
+        size ? "w-full max-h-[min(70vh,32rem)]" : "aspect-[16/9] sm:aspect-[3/1]",
         className
       )}
     >
