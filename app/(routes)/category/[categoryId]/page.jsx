@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import BillboardMedia from "@/components/billboard-media";
+import { getImageSize } from "@/lib/image-info";
 import Container from "@/components/ui/container";
 import CatalogView from "@/components/catalog/catalog-view";
 import NoResults from "@/components/ui/no-results";
@@ -49,13 +50,14 @@ export default async function CategoryPage({ params, searchParams }) {
   ]);
   const brandTotal = brandOnly.total;
   const banner = category.billboard?.imageUrl;
+  const bannerSize = banner ? await getImageSize(banner) : null;
 
   return (
     <>
       {banner && (
         <Container className="pt-6">
           {/* The billboard is imagery only: its name is an internal label. */}
-          <BillboardMedia imageUrl={banner} videoUrl={category.billboard?.videoUrl} className="aspect-[16/9] sm:aspect-[3/1]" />
+          <BillboardMedia imageUrl={banner} videoUrl={category.billboard?.videoUrl} size={bannerSize} />
         </Container>
       )}
 

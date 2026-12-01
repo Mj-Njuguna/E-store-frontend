@@ -7,6 +7,9 @@ import PropTypes from "prop-types";
 
 import { cn } from "@/lib/utils";
 
+/** A small, pre-blurred copy for the side fill (its own address, so it isn't mistaken for the banner). */
+const blurredUrl = (url) => url.replace("/image/upload/", "/image/upload/e_blur:800,w_400/");
+
 /** Cloudinary picks the format and quality per browser; width suits the screen. */
 const deliveryUrl = (url, width) =>
   url.replace(/\/video\/upload\//, `/video/upload/f_auto:video,q_auto,vc_auto,c_limit,w_${width}/`);
@@ -18,7 +21,14 @@ const deliveryUrl = (url, width) =>
  * be pausable). People who turn off motion or use data saver keep the image
  * and never download the video.
  */
-const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
+/**
+ * Shape: the banner takes the image's own proportions, so the whole image
+ * shows (no cropped logos or headlines), up to a height cap. A banner taller
+ * than the cap keeps its full image, centred, and the sides are filled with a
+ * soft blurred copy of it. Without a known size it falls back to a fixed
+ * 16:9 / 3:1 frame, cropped to fit.
+ */
+const BillboardMedia = ({ imageUrl, videoUrl, size, className }) => {
   const videoRef = useRef(null);
   const boxRef = useRef(null);
   const [src, setSrc] = useState(null);
@@ -67,8 +77,30 @@ const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
   };
 
   return (
-    <div ref={boxRef} className={cn("relative overflow-hidden border border-ink bg-[#ECEEEE]", className)}>
-      {imageUrl && <Image src={imageUrl} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className="object-cover" />}
+    <div
+      ref={boxRef}
+      style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
+      className={cn(
+        "relative overflow-hidden border border-ink bg-[#ECEEEE]",
+        // Full width always: with a set width, the height cap trims height only (the sides get the blurred fill).
+        size ? "w-full max-h-[min(60vh,32rem)]" : "aspect-[16/9] sm:aspect-[3/1]",
+        className
+      )}
+    >
+      {imageUrl && size && (
+        // Fills the sides when the height cap leaves room; hidden behind the image otherwise.
+        <Image src={blurredUrl(imageUrl)} alt="" fill priority sizes="400px" aria-hidden="true" className="scale-110 object-cover opacity-70 blur-xl" />
+      )}
+      {imageUrl && (
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1440px) 1360px, 100vw"
+          className={size ? "object-contain" : "object-cover"}
+        />
+      )}
       {src && (
         <>
           <video
@@ -81,7 +113,7 @@ const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
             aria-hidden="true"
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-500", playing || userPaused ? "opacity-100" : "opacity-0")}
+            className={cn("absolute inset-0 h-full w-full transition-opacity duration-500", size ? "object-contain" : "object-cover", playing || userPaused ? "opacity-100" : "opacity-0")}
           />
           <button
             type="button"
@@ -100,6 +132,8 @@ const BillboardMedia = ({ imageUrl, videoUrl, className }) => {
 BillboardMedia.propTypes = {
   imageUrl: PropTypes.string,
   videoUrl: PropTypes.string,
+  /** The image's { width, height } (lib/image-info.js); sets the banner's shape. */
+  size: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
   className: PropTypes.string,
 };
 
