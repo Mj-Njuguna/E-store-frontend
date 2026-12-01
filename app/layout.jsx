@@ -10,7 +10,7 @@ import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
 import ShopSettings from "@/providers/shop-settings";
 import getStorefront from "@/actions/get-storefront";
-import { apiBase } from "@/lib/tenant";
+import { apiBase, getStoreId } from "@/lib/tenant";
 import { themeVars } from "@/lib/templates";
 import "./globals.css";
 
@@ -46,7 +46,7 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  const [store, api] = await Promise.all([getStorefront(), apiBase()]);
+  const [store, api, storeId] = await Promise.all([getStorefront(), apiBase(), getStoreId()]);
 
   return (
     <ClerkProvider>
@@ -54,6 +54,8 @@ export default async function RootLayout({ children }) {
         lang="en"
         className={`${archivo.variable} ${bricolage.variable}`}
         data-template={store.template.id}
+        // Which shop this page is for: the bag is saved per shop (lib/cart-storage.js).
+        data-store={storeId}
         style={{ ...themeVars(store.template), "--font-display": DISPLAY_FONTS[store.template.theme.font] }}
       >
         <body className="flex min-h-full flex-col font-sans">
