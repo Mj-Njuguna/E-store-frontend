@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import PropTypes from "prop-types";
@@ -103,9 +104,10 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
     <CatalogShell
       heading={heading}
       count={total}
-      sidebar={<FilterSidebar facets={facets} current={current} basePath={basePath} hidden={hidden} />}
+      sidebar={<FilterSidebar key="sidebar" facets={facets} current={current} basePath={basePath} hidden={hidden} />}
       mobileFilters={
         <MobileFilters
+          key="mobile-filters"
           facets={facets}
           current={current}
           basePath={basePath}
@@ -115,10 +117,12 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
           total={total}
         />
       }
-      sort={<SortSelect current={current} basePath={basePath} defaultSort={defaultSort} />}
+      sort={<SortSelect key="sort" current={current} basePath={basePath} defaultSort={defaultSort} />}
     >
-      <ActiveFilters facets={facets} current={current} basePath={basePath} hidden={hidden} w={w} />
+      <ActiveFilters key="active-filters" facets={facets} current={current} basePath={basePath} hidden={hidden} w={w} />
 
+      {/* Keyed: children made here and passed to the client CatalogShell are checked as a list. */}
+      <Fragment key="results">
       {items.length === 0 ? (
         emptyState ?? (
           <NoResults
@@ -153,6 +157,7 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
           )}
         </>
       )}
+      </Fragment>
     </CatalogShell>
   );
 };
