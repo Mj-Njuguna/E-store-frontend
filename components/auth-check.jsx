@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@clerk/nextjs";
 import useCart, { lineKeyOf } from "@/hooks/use-cart";
+import { readCartItems, removeCart } from "@/lib/cart-storage";
 
 /**
  * Authentication check component
@@ -19,19 +20,14 @@ const AuthCheck = () => {
     if (isLoaded) {
       if (userId) {
         // Get anonymous cart items before setting new userId
-        const anonymousKey = "cart-storage-anonymous";
-        const anonymousCart = localStorage.getItem(anonymousKey);
-        const anonymousItems = anonymousCart
-          ? JSON.parse(anonymousCart).state.items
-          : [];
+        // This shop's bags only (lib/cart-storage.js).
+        const anonymousItems = readCartItems("anonymous");
 
         // Set the new userId
         localStorage.setItem("userId", userId);
 
         // Get existing user cart
-        const userKey = `cart-storage-${userId}`;
-        const userCart = localStorage.getItem(userKey);
-        const userItems = userCart ? JSON.parse(userCart).state.items : [];
+        const userItems = readCartItems(userId);
 
         // Merge carts: Add items from anonymous cart that aren't in user cart
         const mergedItems = [...userItems];
@@ -46,7 +42,7 @@ const AuthCheck = () => {
         setItems(mergedItems);
 
         // Clean up anonymous cart
-        localStorage.removeItem(anonymousKey);
+        removeCart("anonymous");
       } else {
         localStorage.removeItem("userId");
       }

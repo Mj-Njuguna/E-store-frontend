@@ -6,6 +6,7 @@ import useCartDrawer from "@/hooks/use-cart-drawer";
 import useShop from "@/hooks/use-shop";
 import { euSize } from "@/lib/format";
 import { inStockVariants, lineKey, toLine, variantsOf } from "@/lib/variants";
+import { readCart, removeCart, writeCart } from "@/lib/cart-storage";
 
 /**
  * Storage key suffix: the signed-in user's id (set by AuthCheck) or "anonymous".
@@ -110,20 +111,11 @@ const useCart = create(
         ...persisted,
         items: (persisted?.items ?? []).map((item) => ({ ...item, quantity: Math.max(1, Number(item.quantity) || 1) })),
       }),
-      // Use user ID in storage key to separate cart data by user
+      // One bag per shop and user (lib/cart-storage.js).
       storage: createJSONStorage(() => ({
-        setItem: (name, value) => {
-          const key = `${name}-${userKey()}`;
-          return localStorage.setItem(key, value);
-        },
-        getItem: (name) => {
-          const key = `${name}-${userKey()}`;
-          return localStorage.getItem(key);
-        },
-        removeItem: (name) => {
-          const key = `${name}-${userKey()}`;
-          return localStorage.removeItem(key);
-        },
+        setItem: (_name, value) => writeCart(userKey(), value),
+        getItem: () => readCart(userKey()),
+        removeItem: () => removeCart(userKey()),
       })),
     }
   )

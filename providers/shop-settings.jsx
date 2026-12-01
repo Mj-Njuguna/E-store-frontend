@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 
 import { SHOP_DEFAULTS, ShopContext, shopStore } from "@/hooks/use-shop";
+import useCart from "@/hooks/use-cart";
 
 /**
  * Hands the current shop's rules (from the admin settings) and its API to
@@ -30,6 +31,11 @@ const ShopSettings = ({ maxPerOrder, delivery, apiBase, template, children }) =>
       shopStore.setState(value);
     }
   }
+
+  // Moving to another shop without a full page load: load that shop's bag.
+  useEffect(() => {
+    useCart.persist.rehydrate();
+  }, [value.apiBase]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 };
