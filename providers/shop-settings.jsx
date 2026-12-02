@@ -5,6 +5,7 @@ import PropTypes from "prop-types";
 
 import { SHOP_DEFAULTS, ShopContext, shopStore } from "@/hooks/use-shop";
 import useCart from "@/hooks/use-cart";
+import useSaved from "@/hooks/use-saved";
 
 /**
  * Hands the current shop's rules (from the admin settings) and its API to
@@ -32,9 +33,10 @@ const ShopSettings = ({ maxPerOrder, delivery, apiBase, template, children }) =>
     }
   }
 
-  // Moving to another shop without a full page load: load that shop's bag.
+  // Moving to another shop without a full page load: load that shop's bag and saved items.
   useEffect(() => {
     useCart.persist.rehydrate();
+    useSaved.persist.rehydrate();
   }, [value.apiBase]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

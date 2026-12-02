@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import PropTypes from "prop-types";
 
 import ProductLabel from "@/components/ui/product-label";
+import SaveButton from "@/components/ui/save-button";
 import useCart from "@/hooks/use-cart";
 import { useSavedSize } from "@/hooks/use-my-size";
 import { useWords } from "@/hooks/use-template";
@@ -17,9 +18,10 @@ import { ProductPropType } from "@/types";
 
 /**
  * A product in the grid: the photo on white label stock, with the shop's label underneath.
- * The whole card links to the product; the + button adds straight to the bag.
+ * The whole card links to the product; the + button adds straight to the bag and
+ * the heart saves it for later. `note`: an extra line under the label (the Saved page's markers).
  */
-const ProductCard = ({ data, priority = false, fetchPriority }) => {
+const ProductCard = ({ data, priority = false, fetchPriority, note = null }) => {
   const router = useRouter();
   const addItem = useCart((state) => state.addItem);
   const mySize = useSavedSize();
@@ -78,6 +80,11 @@ const ProductCard = ({ data, priority = false, fetchPriority }) => {
 
       <ProductLabel size={data.size} sizes={sizes} color={data.color} className="mx-3 mb-3" />
 
+      {note && <div className="border-t border-ink px-3 py-2.5 text-[0.8125rem] leading-snug">{note}</div>}
+
+      {/* Under the + (or in its place when sold out: sold-out pairs can still be saved). */}
+      <SaveButton product={data} className={cn("absolute right-2", isSold ? "top-2" : "top-14")} />
+
       {quick ? (
         <button
           type="button"
@@ -110,6 +117,8 @@ ProductCard.propTypes = {
   priority: PropTypes.bool,
   /** "high" for the first cards, which are likely the largest paint. */
   fetchPriority: PropTypes.oneOf(["high", "low", "auto"]),
+  /** Extra line under the label, e.g. "Price dropped". */
+  note: PropTypes.node,
 };
 
 export default ProductCard;
