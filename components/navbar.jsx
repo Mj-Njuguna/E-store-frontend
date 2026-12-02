@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import Link from "next/link";
-import { SignInButton, UserButton } from "@clerk/nextjs";
+import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
@@ -12,9 +12,12 @@ import NavbarActions from "@/components/navbar-actions";
 import SearchPanel from "@/components/search/search-panel";
 import useHideOnScroll from "@/hooks/use-hide-on-scroll";
 
-const Navbar = ({ userId, categories, brands, store }) => {
+const Navbar = ({ categories, brands, store }) => {
   const headerRef = useRef(null);
   useHideOnScroll(headerRef);
+  // Read in the browser, so the server-rendered page is the same for everyone (and cacheable).
+  // (SignedIn/SignedOut would do the same but pull Clerk's whole component set into the bundle.)
+  const { isLoaded, userId } = useAuth();
 
   return (
     <header
@@ -35,20 +38,24 @@ const Navbar = ({ userId, categories, brands, store }) => {
 
           <div className="ml-auto flex shrink-0 items-center justify-end gap-3">
             <SearchPanel categories={categories} store={store} />
-            {userId ? (
-              <>
-                <Link href="/orders" className="hidden h-10 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
-                  Orders
-                </Link>
-                <UserButton afterSignOutUrl="/" />
-              </>
-            ) : (
-              <SignInButton mode="modal">
-                <button type="button" className="h-10 border border-ink bg-paper px-4 text-sm font-bold hover:bg-ink hover:text-paper">
-                  Sign in
-                </button>
-              </SignInButton>
-            )}
+            {/* Filled once Clerk knows who this is; the slot keeps its width meanwhile so search doesn't shift. */}
+            <div className="flex min-w-[5.25rem] items-center justify-end gap-3 sm:min-w-[6.5rem]">
+              {isLoaded && userId && (
+                <>
+                  <Link href="/orders" className="hidden h-10 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
+                    Orders
+                  </Link>
+                  <UserButton afterSignOutUrl="/" />
+                </>
+              )}
+              {isLoaded && !userId && (
+                <SignInButton mode="modal">
+                  <button type="button" className="h-10 border border-ink bg-paper px-4 text-sm font-bold hover:bg-ink hover:text-paper">
+                    Sign in
+                  </button>
+                </SignInButton>
+              )}
+            </div>
             <NavbarActions />
           </div>
         </div>
@@ -58,7 +65,6 @@ const Navbar = ({ userId, categories, brands, store }) => {
 };
 
 Navbar.propTypes = {
-  userId: PropTypes.string,
   categories: PropTypes.array.isRequired,
   brands: PropTypes.array.isRequired,
   store: PropTypes.object.isRequired,

@@ -1,8 +1,14 @@
 import { ImageResponse } from "next/og";
 
 import getStorefront from "@/actions/get-storefront";
+import { pageParams } from "@/lib/page-params";
 
 export const revalidate = 300;
+
+// Drawn on first request per shop, then cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 const SIZE = 64;
 const INK = "#000000";
@@ -28,8 +34,9 @@ const loadFont = async (text) => {
  * box label -> letter in a ruled box with a strip in the shop's accent;
  * monogram -> its letters with an accent corner; otherwise a letter with an accent square.
  */
-export async function GET() {
-  const store = await getStorefront();
+export async function GET(_req, { params }) {
+  const { storeId } = await pageParams(params);
+  const store = await getStorefront(storeId);
   const { logo } = store;
   // The shop's accent (Theme page), as on the logo itself.
   const BOX = store.template.theme.colors.accent;

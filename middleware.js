@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
+import { encodeQuery, NO_QUERY } from "@/lib/route-query";
+
 /**
- * Which shop is this visit for? Decided once per request and passed to the
- * app as the `x-store-id` request header (read by lib/tenant.js).
+ * Which shop is this visit for? Decided once per request, then the visit is
+ * rewritten to /<storeId>/<query>/<path> (app/[store]/[q]/...), so pages read
+ * the shop from their params and can be cached per shop. The browser keeps the
+ * clean address. The id also goes out as the `x-store-id` request header for
+ * server actions and route handlers (lib/tenant.js).
+ *
+ * <query> is "_", or on catalog pages (home, brand, Male/Female/Kids, search)
+ * the filters from the query string in one path segment (lib/route-query.js).
  *
  * - <slug>.<PLATFORM_DOMAIN>   the shop with that address (kicks.yourplatform.co.ke)
  * - a vendor's own domain      the shop that registered it
@@ -14,6 +22,9 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
  */
 const DEFAULT_API = process.env.NEXT_PUBLIC_API_URL ?? "";
 const BACKEND = DEFAULT_API.replace(/\/api\/[^/]+\/?$/, "");
+const DEFAULT_STORE_ID = /\/api\/([^/]+)\/?$/.exec(DEFAULT_API)?.[1] ?? "";
+/** Pages whose content depends on the query string. */
+const CATALOG_PATH = /^\/(?:|category\/[^/]+\/?|shop\/[^/]+\/?|search\/?)$/;
 const PLATFORM = (process.env.PLATFORM_DOMAIN ?? "").toLowerCase().replace(/^www\./, "");
 const PREVIEW_COOKIE = "shop-preview";
 
@@ -75,13 +86,24 @@ export default clerkMiddleware(async (_auth, req) => {
 
   const headers = new Headers(req.headers);
   headers.delete("x-store-id"); // never trust one sent by the visitor
+  let storeId = DEFAULT_STORE_ID;
   if (query) {
-    const storeId = await resolve(query);
+    storeId = await resolve(query);
     if (!storeId) return notFound();
-    headers.set("x-store-id", storeId);
   }
+  headers.set("x-store-id", storeId);
 
-  const res = NextResponse.next({ request: { headers } });
+  // API routes (the revalidate webhook) aren't per shop pages: no rewrite.
+  let res;
+  if (url.pathname.startsWith("/api/")) {
+    res = NextResponse.next({ request: { headers } });
+  } else {
+    const q = CATALOG_PATH.test(url.pathname) ? encodeQuery(url.searchParams) : NO_QUERY;
+    const target = url.clone();
+    // The prefix always comes from here, never from the visitor's path.
+    target.pathname = `/${storeId}/${q}${url.pathname === "/" ? "" : url.pathname}`;
+    res = NextResponse.rewrite(target, { request: { headers } });
+  }
   if (setPreview !== undefined) {
     if (setPreview) res.cookies.set(PREVIEW_COOKIE, setPreview, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 });
     else res.cookies.delete(PREVIEW_COOKIE);

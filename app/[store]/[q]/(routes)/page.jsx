@@ -7,27 +7,29 @@ import BrandPanels from "@/components/home/brand-panels";
 import HowToPay from "@/components/home/how-to-pay";
 import NoResults from "@/components/ui/no-results";
 import { readCatalogParams } from "@/lib/catalog-params";
+import { pageParams, searchOf } from "@/lib/page-params";
 
 export const revalidate = 60;
 
 /**
  * Home page. The admin chooses which sections appear and in what order.
  * @param {Object} props
- * @param {Promise<Record<string, string>>} props.searchParams Query parameters (a Promise in Next.js 15)
+ * @param {Promise<{ store: string, q: string }>} props.params The shop and the catalog filters (see lib/route-query.js)
  */
-export default async function HomePage({ searchParams }) {
-  const store = await getStorefront();
+export default async function HomePage({ params }) {
+  const { storeId, q } = await pageParams(params);
+  const store = await getStorefront(storeId);
   const w = wordsOf(store.template);
-  const { current, query, page } = readCatalogParams((await searchParams) ?? {}, store);
+  const { current, query, page } = readCatalogParams(searchOf(q), store);
 
   const sections = store.sections.length ? store.sections : ["size"];
   const needsBrandStrip = sections.includes("brands");
 
   const [catalog, categories, brandCatalog] = await Promise.all([
-    getCatalog({ size: current.size, sort: query.sort, limit: query.limit }),
-    needsBrandStrip ? getCategories() : Promise.resolve([]),
+    getCatalog(storeId, { size: current.size, sort: query.sort, limit: query.limit }),
+    needsBrandStrip ? getCategories(storeId) : Promise.resolve([]),
     // Brand panels show a few pairs per brand regardless of the size filter.
-    needsBrandStrip ? getCatalog({ sort: "featured", limit: 60 }) : Promise.resolve(null),
+    needsBrandStrip ? getCatalog(storeId, { sort: "featured", limit: 60 }) : Promise.resolve(null),
   ]);
 
   if (catalog.total === 0 && !current.size) {

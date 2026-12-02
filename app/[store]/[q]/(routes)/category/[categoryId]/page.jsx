@@ -9,18 +9,23 @@ import getCatalog from "@/actions/get-catalog";
 import getCategory from "@/actions/get-category";
 import getStorefront from "@/actions/get-storefront";
 import { readCatalogParams } from "@/lib/catalog-params";
+import { pageParams, searchOf } from "@/lib/page-params";
 import { sentenceCase } from "@/lib/format";
 import { wordsOf } from "@/lib/templates";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 /**
  * @param {Object} props
  * @param {Promise<{ categoryId: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export async function generateMetadata({ params }) {
-  const { categoryId } = await params;
-  const [category, store] = await Promise.all([getCategory(categoryId), getStorefront()]);
+  const { storeId, categoryId } = await pageParams(params);
+  const [category, store] = await Promise.all([getCategory(storeId, categoryId), getStorefront(storeId)]);
   const name = sentenceCase(category?.name ?? "");
   const w = wordsOf(store.template);
   // "Nike sneakers" for a sneaker shop; just the name for other shops.
@@ -29,27 +34,26 @@ export async function generateMetadata({ params }) {
 
 /**
  * @param {Object} props
- * @param {Promise<{ categoryId: string }>} props.params URL parameters (a Promise in Next.js 15)
- * @param {Promise<Record<string, string>>} props.searchParams Query parameters (a Promise in Next.js 15)
+ * @param {Promise<{ store: string, q: string, categoryId: string }>} props.params URL parameters (a Promise in Next.js 15); q carries the filters
  */
-export default async function CategoryPage({ params, searchParams }) {
-  const { categoryId } = await params;
-  const [store, category, search] = await Promise.all([getStorefront(), getCategory(categoryId), searchParams]);
+export default async function CategoryPage({ params }) {
+  const { storeId, q, categoryId } = await pageParams(params);
+  const [store, category] = await Promise.all([getStorefront(storeId), getCategory(storeId, categoryId)]);
 
   if (!category?.id) {
     notFound();
   }
   const w = wordsOf(store.template);
 
-  const { current, query } = readCatalogParams(search ?? {}, store);
+  const { current, query } = readCatalogParams(searchOf(q), store);
   // The brand comes from the path, not a filter.
   delete current.category;
   const banner = category.billboard?.imageUrl;
   const phoneBanner = category.billboard?.mobileImageUrl || "";
   // All four at once: the banner sizes only need the category, not the catalog.
   const [catalog, brandOnly, bannerSize, phoneBannerSize] = await Promise.all([
-    getCatalog({ ...query, category: categoryId }),
-    getCatalog({ category: categoryId, limit: 0 }),
+    getCatalog(storeId, { ...query, category: categoryId }),
+    getCatalog(storeId, { category: categoryId, limit: 0 }),
     banner ? getImageSize(banner) : null,
     phoneBanner ? getImageSize(phoneBanner) : null,
   ]);

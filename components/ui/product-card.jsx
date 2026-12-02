@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import PropTypes from "prop-types";
 
@@ -19,6 +20,7 @@ import { ProductPropType } from "@/types";
  * The whole card links to the product; the + button adds straight to the bag.
  */
 const ProductCard = ({ data, priority = false, fetchPriority }) => {
+  const router = useRouter();
   const addItem = useCart((state) => state.addItem);
   const mySize = useSavedSize();
   const w = useWords();
@@ -28,6 +30,8 @@ const ProductCard = ({ data, priority = false, fetchPriority }) => {
   // The + adds straight away when the size is obvious (saved size, or the only one); otherwise it opens the pair.
   const quick = isSold ? null : defaultVariant(data, mySize);
   const ranged = data.priceMax > data.priceMin;
+  const href = `/product/${data.id}`;
+  const prefetch = () => router.prefetch(href);
 
   return (
     <article className={cn("group relative flex flex-col border border-ink bg-paper", isSold && "opacity-70")}>
@@ -53,8 +57,14 @@ const ProductCard = ({ data, priority = false, fetchPriority }) => {
 
       <div className="flex items-start justify-between gap-3 px-3 pb-2 pt-3">
         <h3 className="product-name min-w-0 text-[0.9375rem] font-bold leading-snug">
+          {/* Pages are cached, so a click is quick anyway: prefetch on intent (hover, touch, focus),
+              not for every card that scrolls into view, which would cost shoppers data. */}
           <Link
-            href={`/product/${data.id}`}
+            href={href}
+            prefetch={false}
+            onPointerEnter={prefetch}
+            onTouchStart={prefetch}
+            onFocus={prefetch}
             className="after:absolute after:inset-0 after:content-['']"
           >
             {data.name}
@@ -79,7 +89,11 @@ const ProductCard = ({ data, priority = false, fetchPriority }) => {
         </button>
       ) : !isSold && (
         <Link
-          href={`/product/${data.id}`}
+          href={href}
+          prefetch={false}
+          onPointerEnter={prefetch}
+          onTouchStart={prefetch}
+          onFocus={prefetch}
           aria-label={`Choose a ${w.shoe ? "size" : w.sizeLabel.toLowerCase()} for ${data.name}`}
           className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center border border-ink bg-paper transition-colors hover:bg-box hover:text-on-box"
         >

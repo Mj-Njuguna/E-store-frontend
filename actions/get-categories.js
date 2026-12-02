@@ -1,13 +1,14 @@
-import { apiBase } from "@/lib/tenant";
+import { apiFor } from "@/lib/tenant";
 import { catalogFetch } from "@/lib/cache-tags";
 /**
  * Get all categories
+ * @param {string} storeId The shop (from params.store)
  * @returns {Promise<Array>} Array of categories
  */
 
-const getCategories = async () => {
+const getCategories = async (storeId) => {
   try {
-    const res = await fetch(`${await apiBase()}/categories`, catalogFetch);
+    const res = await fetch(`${apiFor(storeId)}/categories`, catalogFetch);
 
     if (!res.ok) {
       return [];
