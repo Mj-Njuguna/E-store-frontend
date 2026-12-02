@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import usePagePath from "@/hooks/use-page-path";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { SignInButton } from "@clerk/nextjs";
 import { ArrowRight, ChevronDown, Heart, Search, X } from "lucide-react";
@@ -27,7 +27,7 @@ const MobileMenuDialog = ({ open, onClose: close, brands, store, signedIn }) => 
   const { audience } = useTemplate();
   // Loaded on demand after the page is up, so the saved count is already known here.
   const savedCount = useSaved(selectSavedCount);
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const current = brands.find((b) => pathname === `/category/${b.id}`)?.id ?? null;
   const [expanded, setExpanded] = useState(current);
   const [query, setQuery] = useState("");

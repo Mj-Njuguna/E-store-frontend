@@ -38,18 +38,23 @@ const Navbar = ({ categories, brands, store }) => {
 
           <BrandMenu brands={brands} />
 
-          <div className="ml-auto flex shrink-0 items-center justify-end gap-3">
-            <SearchPanel categories={categories} store={store} />
+          {/* Search, then the account (avatar first, or Sign in), then plain heart and bag icons. */}
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+            <div className="md:mr-2">
+              <SearchPanel categories={categories} store={store} />
+            </div>
             {/* Filled once Clerk knows who this is. Until then the slot holds the Sign in button's width so
-                search doesn't shift. On phones a signed-in shopper only gets the avatar, so the hold ends
+                nothing shifts. On phones a signed-in shopper only gets the avatar, so the hold ends
                 once Clerk has loaded (otherwise it leaves a gap before the avatar). Desktop keeps its width. */}
             <div className={cn("flex items-center justify-end gap-3 sm:min-w-[6.5rem]", !isLoaded && "min-w-[5.25rem]")}>
               {isLoaded && userId && (
                 <>
-                  <Link href="/orders" className="hidden h-10 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
+                  <div className="flex h-11 items-center px-1.5">
+                    <UserButton afterSignOutUrl="/" />
+                  </div>
+                  <Link href="/orders" className="hidden h-11 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
                     Orders
                   </Link>
-                  <UserButton afterSignOutUrl="/" />
                 </>
               )}
               {isLoaded && !userId && (

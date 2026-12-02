@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Clock, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
@@ -10,6 +10,7 @@ import { formatKES } from "@/lib/format";
 import { sizeSummary } from "@/lib/variants";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
+import usePagePath from "@/hooks/use-page-path";
 import useShop from "@/hooks/use-shop";
 import { useTemplate, useWords } from "@/hooks/use-template";
 
@@ -77,7 +78,7 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
   useEffect(() => setRecent(readRecent()), []);
 
   // On the results page, show the current search in the box.
-  const pathname = usePathname();
+  const pathname = usePagePath();
   useEffect(() => {
     if (pathname === "/search") {
       const params = new URLSearchParams(window.location.search);
