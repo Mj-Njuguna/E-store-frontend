@@ -11,6 +11,7 @@ import Container from "@/components/ui/container";
 import NavbarActions from "@/components/navbar-actions";
 import SearchPanel from "@/components/search/search-panel";
 import useHideOnScroll from "@/hooks/use-hide-on-scroll";
+import { cn } from "@/lib/utils";
 
 const Navbar = ({ categories, brands, store }) => {
   const headerRef = useRef(null);
@@ -38,8 +39,10 @@ const Navbar = ({ categories, brands, store }) => {
 
           <div className="ml-auto flex shrink-0 items-center justify-end gap-3">
             <SearchPanel categories={categories} store={store} />
-            {/* Filled once Clerk knows who this is; the slot keeps its width meanwhile so search doesn't shift. */}
-            <div className="flex min-w-[5.25rem] items-center justify-end gap-3 sm:min-w-[6.5rem]">
+            {/* Filled once Clerk knows who this is. Until then the slot holds the Sign in button's width so
+                search doesn't shift. On phones a signed-in shopper only gets the avatar, so the hold ends
+                once Clerk has loaded (otherwise it leaves a gap before the avatar). Desktop keeps its width. */}
+            <div className={cn("flex items-center justify-end gap-3 sm:min-w-[6.5rem]", !isLoaded && "min-w-[5.25rem]")}>
               {isLoaded && userId && (
                 <>
                   <Link href="/orders" className="hidden h-10 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
