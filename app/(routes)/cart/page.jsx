@@ -51,14 +51,23 @@ const CartPage = () => {
       .catch(() => {});
   }, [isMounted, items.length, syncPrices, describeSync]);
 
+  const heading = <h1 className="width-extra text-[2.375rem] font-black leading-none tracking-tight sm:text-display-md">Your bag</h1>;
+
+  // The bag lives in this browser's storage, so it renders after mount. Until then, hold the
+  // page's shape (heading plus the empty bag's height) so the footer doesn't jump down.
   if (!isMounted) {
-    return null;
+    return (
+      <Container className="pb-28 pt-8 sm:pt-12 lg:pb-0">
+        <div className="flex items-baseline gap-4">{heading}</div>
+        <div aria-hidden="true" className="mt-6 h-[18.75rem] sm:mt-9 lg:h-[16.75rem]" />
+      </Container>
+    );
   }
 
   return (
     <Container className="pb-28 pt-8 sm:pt-12 lg:pb-0">
       <div className="flex items-baseline gap-4">
-        <h1 className="width-extra text-[2.375rem] font-black leading-none tracking-tight sm:text-display-md">Your bag</h1>
+        {heading}
         {items.length > 0 && (
           <p className="text-graphite sm:text-lg">
             {w.count(pairCount)}
