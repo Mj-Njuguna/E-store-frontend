@@ -59,6 +59,10 @@ const nextConfig = {
       { protocol: "https", hostname: "res.cloudinary.com" },
     ],
   },
+  experimental: {
+    // Import only the framer-motion parts in use (lucide and Headless UI are on Next's default list).
+    optimizePackageImports: ["framer-motion"],
+  },
 };
 
 module.exports = nextConfig;

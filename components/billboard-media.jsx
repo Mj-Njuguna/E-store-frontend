@@ -39,9 +39,9 @@ const PHONE_QUERY = "(max-width: 639px)";
 const BannerImage = ({ imageUrl, mobileImageUrl, contain }) => {
   const className = contain ? "object-contain" : "object-cover";
   if (!mobileImageUrl) {
-    return <Image src={imageUrl} alt="" fill priority sizes="(min-width: 1440px) 1360px, 100vw" className={className} />;
+    return <Image src={imageUrl} alt="" fill priority fetchPriority="high" sizes="(min-width: 1440px) 1360px, 100vw" className={className} />;
   }
-  const common = { alt: "", fill: true, priority: true };
+  const common = { alt: "", fill: true, priority: true, fetchPriority: "high" };
   const { props: phone } = getImageProps({ ...common, src: mobileImageUrl, sizes: "100vw" });
   const { props: desktop } = getImageProps({ ...common, src: imageUrl, sizes: "(min-width: 1440px) 1360px, 100vw" });
   return (
@@ -134,7 +134,15 @@ const BillboardMedia = ({ imageUrl, videoUrl, size, mobileImageUrl, mobileSize, 
     >
       {imageUrl && size && (
         // Fills the sides when the height cap leaves room; hidden behind the image otherwise.
-        <Image src={blurredUrl(imageUrl)} alt="" fill priority sizes="400px" aria-hidden="true" className="scale-110 object-cover opacity-70 blur-xl" />
+        // Decorative, so it loads after the banner; not at all on phones that get their own phone image.
+        <Image
+          src={blurredUrl(imageUrl)}
+          alt=""
+          fill
+          sizes="400px"
+          aria-hidden="true"
+          className={cn("scale-110 object-cover opacity-70 blur-xl", mobileImageUrl && "hidden sm:block")}
+        />
       )}
       {imageUrl && <BannerImage imageUrl={imageUrl} mobileImageUrl={mobileImageUrl || undefined} contain={Boolean(size)} />}
       {src && (
