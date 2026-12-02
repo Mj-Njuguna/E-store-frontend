@@ -13,8 +13,6 @@ import { formatKES, sentenceCase } from "@/lib/format";
 import { genderLabel } from "@/lib/gender";
 import { FALLBACK_TEMPLATE, wordsOf } from "@/lib/templates";
 
-export { catalogHref };
-
 /** Removable pills for every active filter value. */
 const ActiveFilters = ({ facets, current, basePath, hidden, w }) => {
   const pills = [];

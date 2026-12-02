@@ -3,7 +3,6 @@ const plugin = require("tailwindcss/plugin");
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     // lib/ renders markup too (light-markdown): its classes must be generated.
@@ -39,17 +38,12 @@ module.exports = {
       maxWidth: {
         page: "90rem",
       },
-      keyframes: {
-        "drawer-in": { from: { transform: "translateX(100%)" }, to: { transform: "translateX(0)" } },
-      },
     },
   },
   plugins: [
     // Archivo's width axis is the type personality: wide for display, normal for reading.
     plugin(({ addUtilities }) => {
       addUtilities({
-        ".width-condensed": { fontVariationSettings: '"wdth" 75' },
-        ".width-normal": { fontVariationSettings: '"wdth" 100' },
         // Wide type is display type: it also takes the template's display face.
         ".width-wide": { fontVariationSettings: '"wdth" 112', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },
         ".width-extra": { fontVariationSettings: '"wdth" 125', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },

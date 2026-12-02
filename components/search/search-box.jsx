@@ -9,7 +9,6 @@ import PropTypes from "prop-types";
 import { formatKES } from "@/lib/format";
 import { sizeSummary } from "@/lib/variants";
 import { GENDERS, genderPath } from "@/lib/gender";
-import { searchRank } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import useShop from "@/hooks/use-shop";
 import { useTemplate, useWords } from "@/hooks/use-template";
@@ -37,26 +36,15 @@ const writeRecent = (list) => {
   }
 };
 
-/** Ranked product suggestions; falls back to client-side ranking on older backends. */
+/** Ranked product suggestions from the backend (empty on any failure). */
 async function fetchSuggestions(query, signal) {
   const res = await fetch(
     `${api()}/products/search?query=${encodeURIComponent(query)}&limit=6`,
     { signal }
   );
-  if (res.ok) {
-    const data = await res.json();
-    if (Array.isArray(data)) return data;
-  }
-  if (res.status !== 404) return [];
-  const all = await fetch(`${api()}/products`, { signal });
-  if (!all.ok) return [];
-  const products = await all.json();
-  return products
-    .map((p) => ({ p, rank: searchRank(p, query) }))
-    .filter(({ rank }) => rank > 0)
-    .sort((a, b) => b.rank - a.rank)
-    .slice(0, 6)
-    .map(({ p }) => p);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
 }
 
 /**
@@ -104,10 +92,8 @@ const SearchBox = ({ categories, autoFocus = false, onNavigate, initialQuery = "
       const res = await fetch(`${api()}/catalog?sort=featured&limit=4`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.items)) return setPopular(data.items);
+        if (Array.isArray(data.items)) setPopular(data.items);
       }
-      const all = await fetch(`${api()}/products`);
-      if (all.ok) setPopular((await all.json()).filter((p) => p.isFeatured).slice(0, 4));
     } catch {
       /* popular pairs are optional */
     }
