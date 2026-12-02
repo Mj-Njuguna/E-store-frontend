@@ -7,7 +7,6 @@ export const revalidate = 300;
 const SIZE = 64;
 const INK = "#000000";
 const PAPER = "#FFFFFF";
-const BOX = "#FF4F00";
 
 /** Archivo Black-weight glyphs for just these letters; null if Google Fonts can't be reached. */
 const loadFont = async (text) => {
@@ -26,12 +25,14 @@ const loadFont = async (text) => {
 
 /**
  * Browser-tab icon drawn from the shop's logo when the owner hasn't uploaded one:
- * box label -> letter in a ruled box with the orange strip;
- * monogram -> its letters with the orange corner; otherwise a letter with an orange square.
+ * box label -> letter in a ruled box with a strip in the shop's accent;
+ * monogram -> its letters with an accent corner; otherwise a letter with an accent square.
  */
 export async function GET() {
   const store = await getStorefront();
   const { logo } = store;
+  // The shop's accent (Theme page), as on the logo itself.
+  const BOX = store.template.theme.colors.accent;
   const letters = (logo.style === "monogram" ? logo.monogram : store.name.trim()[0] ?? "E").toUpperCase();
   const font = await loadFont(letters);
   const fontFamily = font ? "Archivo" : "sans-serif";
