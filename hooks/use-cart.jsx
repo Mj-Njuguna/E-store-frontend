@@ -121,6 +121,10 @@ const useCart = create(
   )
 );
 
+/** Fresh data for just the bag's products (not the whole catalog), for syncPrices. */
+export const bagProductsUrl = (apiBase, items) =>
+  `${apiBase}/products?ids=${[...new Set(items.map((item) => item.id))].slice(0, 100).join(",")}`;
+
 /** A line's key (older lines have none: product id plus "legacy"). */
 export const lineKeyOf = (item) => item.key ?? lineKey(item.id, item.variantId);
 

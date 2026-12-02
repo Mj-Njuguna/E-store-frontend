@@ -6,7 +6,7 @@ import { useAuth, SignInButton } from "@clerk/nextjs";
 import { Check, XCircle } from "lucide-react";
 
 import Button from "@/components/ui/button";
-import useCart, { selectTotalCents } from "@/hooks/use-cart";
+import useCart, { bagProductsUrl, selectTotalCents } from "@/hooks/use-cart";
 import { formatKES } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { refreshAfterPayment } from "../actions";
@@ -165,7 +165,7 @@ export default function Summary({ onPricesSynced }) {
   /** Refresh cart items with current prices/availability from the store. */
   const refreshPrices = useCallback(async () => {
     try {
-      const res = await fetch(`${api()}/products`, { cache: "no-store" });
+      const res = await fetch(bagProductsUrl(api(), useCart.getState().items), { cache: "no-store" });
       if (!res.ok) return null;
       const fresh = await res.json();
       if (!Array.isArray(fresh)) return null;
