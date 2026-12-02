@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import usePagePath from "@/hooks/use-page-path";
 import { ChevronDown, Search } from "lucide-react";
 import PropTypes from "prop-types";
 
@@ -105,7 +105,7 @@ Directory.propTypes = { brands: PropTypes.arrayOf(BrandShape).isRequired, curren
  */
 const BrandMenu = ({ brands }) => {
   const [openId, setOpenId] = useState(null);
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const rootRef = useRef(null);
   const timer = useRef(null);
   const buttons = useRef({});

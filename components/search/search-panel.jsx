@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import PropTypes from "prop-types";
 
+import { headerIconClass } from "@/components/ui/header-icon";
 import useLazyOpen from "@/hooks/use-lazy-open";
+import { cn } from "@/lib/utils";
 
 const loadDialog = () => import("@/components/search/search-dialog");
 const SearchDialog = dynamic(loadDialog, { ssr: false });
@@ -60,9 +62,9 @@ const SearchPanel = ({ categories, store }) => {
         {...trigger}
         aria-haspopup="dialog"
         aria-label="Search"
-        className="flex h-10 w-10 items-center justify-center border border-ink bg-paper md:hidden"
+        className={cn(headerIconClass, "md:hidden")}
       >
-        <Search size={18} aria-hidden="true" />
+        <Search size={22} aria-hidden="true" />
       </button>
 
       {mounted && <SearchDialog open={open} onClose={close} categories={categories} store={store} />}
