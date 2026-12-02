@@ -7,7 +7,7 @@ import Info from "@/components/info";
 import ProductHeading from "@/components/product-heading";
 import Container from "@/components/ui/container";
 import getProduct from "@/actions/get-product";
-import getProducts from "@/actions/get-products";
+import getCatalog from "@/actions/get-catalog";
 import { sentenceCase } from "@/lib/format";
 import { sizesInStock } from "@/lib/variants";
 import getStorefront from "@/actions/get-storefront";
@@ -44,8 +44,9 @@ export default async function ProductPage({ params }) {
     notFound();
   }
 
-  const sameBrand = await getProducts({ categoryId: product.category?.id });
-  const related = sameBrand.filter((p) => p.id !== product.id).slice(0, 4);
+  // Five from the brand, so four remain after leaving out this one.
+  const sameBrand = product.category?.id ? await getCatalog({ category: product.category.id, limit: 5 }) : { items: [] };
+  const related = sameBrand.items.filter((p) => p.id !== product.id).slice(0, 4);
 
   return (
     <Container className="pb-28 pt-6 sm:pb-0">

@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import NextImage from "next/image";
 import { Maximize2 } from "lucide-react";
 import PropTypes from "prop-types";
 
 import { ArrowButtons, Counter } from "@/components/gallery/controls";
-import Lightbox from "@/components/gallery/lightbox";
+import useLazyOpen from "@/hooks/use-lazy-open";
 import useSnapCarousel from "@/hooks/use-snap-carousel";
 import { ImagePropType } from "@/types";
 import { cn } from "@/lib/utils";
+
+const loadLightbox = () => import("@/components/gallery/lightbox");
+const Lightbox = dynamic(loadLightbox, { ssr: false });
 
 /**
  * Product photos.
@@ -22,6 +26,8 @@ const Gallery = ({ images = [], name = "" }) => {
   const many = count > 1;
   const { ref, index, goTo, onScroll, onKeyDown } = useSnapCarousel(count);
   const [viewing, setViewing] = useState(null);
+  // The full-screen viewer's code loads when a shopper reaches for a photo, or on first open.
+  const { mounted: lightboxMounted, prefetch: prefetchLightbox } = useLazyOpen(viewing !== null, loadLightbox);
 
   if (count === 0) {
     return <div className="-mx-4 aspect-square border-y border-ink bg-[#ECEEEE] sm:mx-0 sm:border" />;
@@ -55,7 +61,7 @@ const Gallery = ({ images = [], name = "" }) => {
         </ul>
       )}
 
-      <div className="relative">
+      <div className="relative" onPointerEnter={prefetchLightbox} onTouchStart={prefetchLightbox} onFocus={prefetchLightbox}>
         <div
           ref={ref}
           onScroll={onScroll}
@@ -90,6 +96,7 @@ const Gallery = ({ images = [], name = "" }) => {
                 <NextImage
                   fill
                   priority={i === 0}
+                  fetchPriority={i === 0 ? "high" : undefined}
                   src={image.url}
                   alt={alt(i)}
                   sizes="(min-width: 1024px) 50vw, 90vw"
@@ -124,15 +131,17 @@ const Gallery = ({ images = [], name = "" }) => {
         </p>
       </div>
 
-      <Lightbox
-        images={images}
-        name={name}
-        startAt={viewing}
-        onClose={(last) => {
-          setViewing(null);
-          if (typeof last === "number" && last !== index) goTo(last, true);
-        }}
-      />
+      {lightboxMounted && (
+        <Lightbox
+          images={images}
+          name={name}
+          startAt={viewing}
+          onClose={(last) => {
+            setViewing(null);
+            if (typeof last === "number" && last !== index) goTo(last, true);
+          }}
+        />
+      )}
     </div>
   );
 };

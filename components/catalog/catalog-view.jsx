@@ -137,7 +137,7 @@ const CatalogView = ({ catalog, heading, basePath, current, fixed = {}, defaultS
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:group-data-[filters=hidden]/catalog:grid-cols-4">
             {items.map((item, i) => (
               <li key={item.id}>
-                <ProductCard data={item} priority={i < 3} />
+                <ProductCard data={item} priority={i < 3} fetchPriority={i < 2 ? "high" : undefined} />
               </li>
             ))}
           </ul>

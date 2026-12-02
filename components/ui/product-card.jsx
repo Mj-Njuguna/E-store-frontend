@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import PropTypes from "prop-types";
 
 import ProductLabel from "@/components/ui/product-label";
 import useCart from "@/hooks/use-cart";
@@ -17,7 +18,7 @@ import { ProductPropType } from "@/types";
  * A product in the grid: the photo on white label stock, with the shop's label underneath.
  * The whole card links to the product; the + button adds straight to the bag.
  */
-const ProductCard = ({ data, priority = false }) => {
+const ProductCard = ({ data, priority = false, fetchPriority }) => {
   const addItem = useCart((state) => state.addItem);
   const mySize = useSavedSize();
   const w = useWords();
@@ -36,6 +37,7 @@ const ProductCard = ({ data, priority = false }) => {
           alt=""
           fill
           priority={priority}
+          fetchPriority={fetchPriority}
           sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw"
           className={cn("object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]", isSold && "grayscale")}
         />
@@ -90,6 +92,10 @@ const ProductCard = ({ data, priority = false }) => {
 
 ProductCard.propTypes = {
   data: ProductPropType.isRequired,
+  /** Preload the photo (above-the-fold cards). */
+  priority: PropTypes.bool,
+  /** "high" for the first cards, which are likely the largest paint. */
+  fetchPriority: PropTypes.oneOf(["high", "low", "auto"]),
 };
 
 export default ProductCard;

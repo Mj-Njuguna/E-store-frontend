@@ -34,27 +34,26 @@ export async function generateMetadata({ params }) {
  */
 export default async function CategoryPage({ params, searchParams }) {
   const { categoryId } = await params;
-  const [store, category] = await Promise.all([getStorefront(), getCategory(categoryId)]);
+  const [store, category, search] = await Promise.all([getStorefront(), getCategory(categoryId), searchParams]);
 
   if (!category?.id) {
     notFound();
   }
   const w = wordsOf(store.template);
 
-  const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
+  const { current, query } = readCatalogParams(search ?? {}, store);
   // The brand comes from the path, not a filter.
   delete current.category;
-  const [catalog, brandOnly] = await Promise.all([
-    getCatalog({ ...query, category: categoryId }),
-    getCatalog({ category: categoryId, limit: 0 }),
-  ]);
-  const brandTotal = brandOnly.total;
   const banner = category.billboard?.imageUrl;
   const phoneBanner = category.billboard?.mobileImageUrl || "";
-  const [bannerSize, phoneBannerSize] = await Promise.all([
+  // All four at once: the banner sizes only need the category, not the catalog.
+  const [catalog, brandOnly, bannerSize, phoneBannerSize] = await Promise.all([
+    getCatalog({ ...query, category: categoryId }),
+    getCatalog({ category: categoryId, limit: 0 }),
     banner ? getImageSize(banner) : null,
     phoneBanner ? getImageSize(phoneBanner) : null,
   ]);
+  const brandTotal = brandOnly.total;
 
   return (
     <>

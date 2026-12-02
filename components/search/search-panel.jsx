@@ -1,23 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Search } from "lucide-react";
 import PropTypes from "prop-types";
 
-import SearchBox from "@/components/search/search-box";
-import StoreLogo from "@/components/store-logo";
+import useLazyOpen from "@/hooks/use-lazy-open";
+
+const loadDialog = () => import("@/components/search/search-dialog");
+const SearchDialog = dynamic(loadDialog, { ssr: false });
 
 /**
  * Search, opened from a compact field in the navbar (an icon on phones) or
  * the "/" key. It drops a full-width panel over the header: logo, a large
  * search field and Cancel, with suggestions underneath. Escape, Cancel,
- * the backdrop or choosing a result closes it.
+ * the backdrop or choosing a result closes it. The panel's code loads on
+ * hover or focus of the trigger, or on first open.
  */
 const SearchPanel = ({ categories, store }) => {
   const [open, setOpen] = useState(false);
+  const { mounted, prefetch } = useLazyOpen(open, loadDialog);
   const pathname = usePathname();
   const close = () => setOpen(false);
 
@@ -36,12 +39,14 @@ const SearchPanel = ({ categories, store }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const trigger = { onClick: () => setOpen(true), onPointerEnter: prefetch, onFocus: prefetch, onTouchStart: prefetch };
+
   return (
     <>
       {/* Tablets and up: looks like a field, opens the panel. */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        {...trigger}
         aria-haspopup="dialog"
         className="group hidden h-11 w-56 items-center gap-2.5 border border-ink bg-paper pl-3 pr-2 text-left text-[0.9375rem] text-graphite transition-colors hover:bg-concrete md:flex xl:w-64"
       >
@@ -52,7 +57,7 @@ const SearchPanel = ({ categories, store }) => {
       {/* Phones: an icon. */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        {...trigger}
         aria-haspopup="dialog"
         aria-label="Search"
         className="flex h-10 w-10 items-center justify-center border border-ink bg-paper md:hidden"
@@ -60,33 +65,7 @@ const SearchPanel = ({ categories, store }) => {
         <Search size={18} aria-hidden="true" />
       </button>
 
-      <Dialog open={open} onClose={close} className="relative z-50">
-        <DialogBackdrop
-          transition
-          className="fixed inset-0 bg-ink/40 duration-200 ease-out data-[closed]:opacity-0 motion-reduce:transition-none"
-        />
-        <div className="fixed inset-x-0 top-0 max-h-[100dvh] overflow-y-auto">
-          <DialogPanel
-            transition
-            className="min-h-[100dvh] border-b-2 border-ink bg-paper duration-200 ease-out data-[closed]:-translate-y-6 data-[closed]:opacity-0 motion-reduce:transition-none md:min-h-0"
-          >
-            <DialogTitle className="sr-only">Search</DialogTitle>
-            <div className="mx-auto grid w-full max-w-page grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 pb-8 pt-4 sm:px-6 lg:grid-cols-[1fr_minmax(0,52rem)_1fr] lg:gap-x-10 lg:px-10 lg:pb-12 lg:pt-5">
-              <Link href="/" onClick={close} aria-label={`${store.name} home`} className="hidden h-14 items-center lg:flex">
-                <StoreLogo store={store} compact className="max-w-[14rem]" />
-              </Link>
-              <SearchBox categories={categories} autoFocus onNavigate={close} />
-              <button
-                type="button"
-                onClick={close}
-                className="flex h-14 items-center justify-self-end font-bold underline-offset-4 hover:underline"
-              >
-                Cancel
-              </button>
-            </div>
-          </DialogPanel>
-        </div>
-      </Dialog>
+      {mounted && <SearchDialog open={open} onClose={close} categories={categories} store={store} />}
     </>
   );
 };

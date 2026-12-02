@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, LazyMotion, m, useReducedMotion } from "framer-motion";
 import PropTypes from "prop-types";
 
 import Container from "@/components/ui/container";
@@ -11,6 +11,9 @@ import ProductCard from "@/components/ui/product-card";
 import useMySize, { useSavedSize } from "@/hooks/use-my-size";
 import { useWords } from "@/hooks/use-template";
 import { cn } from "@/lib/utils";
+
+// Only the small `m` components ship with the page; the layout-animation code loads afterwards.
+const loadMotionFeatures = () => import("./motion-features").then((mod) => mod.default);
 
 /**
  * Home hero + grid. The in-stock sizes (EU for shoes, S–XL for clothes) are the headline; each is a link
@@ -98,15 +101,17 @@ const ShopBySize = ({ hero, items, total, sizes, selected, page, pageSize }) => 
       </section>
 
       <Container className="pt-10">
-        <LayoutGroup>
-          <motion.ul layout className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {items.map((product, index) => (
-              <motion.li key={product.id} layout transition={transition}>
-                <ProductCard data={product} priority={index < 4} />
-              </motion.li>
-            ))}
-          </motion.ul>
-        </LayoutGroup>
+        <LazyMotion features={loadMotionFeatures} strict>
+          <LayoutGroup>
+            <m.ul layout className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {items.map((product, index) => (
+                <m.li key={product.id} layout transition={transition}>
+                  <ProductCard data={product} priority={index < 4} fetchPriority={index < 2 ? "high" : undefined} />
+                </m.li>
+              ))}
+            </m.ul>
+          </LayoutGroup>
+        </LazyMotion>
 
         {items.length < total && (
           <div className="mt-10 flex flex-col items-center gap-3">
