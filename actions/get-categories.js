@@ -8,7 +8,7 @@ import { catalogFetch } from "@/lib/cache-tags";
 
 const getCategories = async (storeId) => {
   try {
-    const res = await fetch(`${apiFor(storeId)}/categories`, catalogFetch);
+    const res = await fetch(`${apiFor(storeId)}/categories`, catalogFetch());
 
     if (!res.ok) {
       return [];

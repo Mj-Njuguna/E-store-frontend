@@ -15,7 +15,7 @@ const getProduct = async (storeId, id) => {
   }
 
   try {
-    const res = await fetch(`${apiFor(storeId)}/products/${id}`, catalogFetch);
+    const res = await fetch(`${apiFor(storeId)}/products/${id}`, catalogFetch());
 
     if (!res.ok) {
       console.error(`Failed to fetch product: ${res.status}`);
