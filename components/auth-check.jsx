@@ -11,10 +11,7 @@ import { readCartItems, removeCart } from "@/lib/cart-storage";
  */
 const AuthCheck = () => {
   const { userId, isLoaded } = useAuth();
-  const { items, setItems } = useCart((state) => ({
-    items: state.items,
-    setItems: state.setItems,
-  }));
+  const setItems = useCart((state) => state.setItems);
 
   useEffect(() => {
     if (isLoaded) {

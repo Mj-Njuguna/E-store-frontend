@@ -1,6 +1,5 @@
 import { apiBase } from "@/lib/tenant";
 import qs from "query-string";
-import { emulateCatalog } from "@/lib/catalog";
 import { catalogFetch } from "@/lib/cache-tags";
 
 
@@ -22,14 +21,6 @@ const getCatalog = async (params = {}) => {
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.items)) return data;
-    }
-    // Backend without /catalog yet: build the same result from /products.
-    if (res.status === 404) {
-      const all = await fetch(`${API}/products`, catalogFetch);
-      if (all.ok) {
-        const products = await all.json();
-        if (Array.isArray(products)) return emulateCatalog(products, params);
-      }
     }
     return EMPTY;
   } catch (error) {

@@ -25,7 +25,7 @@ const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://vercel.live`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://tailwindui.com https://img.clerk.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://img.clerk.com",
   "media-src 'self' https://res.cloudinary.com",
   "font-src 'self' data:",
   `connect-src 'self' ${backend} ${clerk} https://vercel.live`,
@@ -57,7 +57,6 @@ const nextConfig = {
     loaderFile: "./lib/image-loader.js",
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
-      { protocol: "https", hostname: "tailwindui.com" },
     ],
   },
 };
