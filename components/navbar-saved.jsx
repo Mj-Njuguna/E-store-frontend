@@ -12,8 +12,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Header link to the Saved page: a plain heart with the count as a badge. On
- * the Saved page the heart fills and an accent bar sits on the header's bottom
- * edge. Hidden under 360px, where it would squeeze the shop's logo away; the
+ * the Saved page the heart fills. Hidden under 360px, where it would squeeze the shop's logo away; the
  * phone menu links to Saved too (mobile-menu-dialog.jsx).
  */
 const NavbarSaved = () => {
@@ -33,7 +32,6 @@ const NavbarSaved = () => {
     >
       <Heart size={22} strokeWidth={2} fill={here ? "currentColor" : "none"} aria-hidden="true" />
       <CountBadge count={shown} />
-      {here && <span aria-hidden="true" className="absolute -bottom-2.5 inset-x-1 h-1 bg-box" />}
     </Link>
   );
 };
