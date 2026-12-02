@@ -52,7 +52,7 @@ const GoneCard = ({ item }) => {
   const w = useWords();
   return (
     <article className="flex flex-col border border-dashed border-graphite">
-      <div aria-hidden="true" className="aspect-square bg-[repeating-linear-gradient(135deg,#DADAD6_0_10px,#E6E6E3_10px_20px)]" />
+      <div aria-hidden="true" className="aspect-square bg-[repeating-linear-gradient(135deg,rgb(var(--c-rule))_0_10px,rgb(var(--c-canvas))_10px_20px)]" />
       <div className="flex flex-1 flex-col px-3 pb-3 pt-3">
         <h2 className="product-name text-[0.9375rem] font-bold leading-snug text-graphite">{item.name || `A saved ${w.item}`}</h2>
         <p className="mt-1 text-[0.8125rem] text-graphite">No longer sold here.</p>
