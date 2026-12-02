@@ -36,6 +36,14 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", dis
 const syne = Syne({ subsets: ["latin"], variable: "--font-syne", display: "swap", preload: false });
 const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", display: "swap", preload: false });
 
+// Archivo's wide headings fall back to a width-matched stand-in, not the normal-width one
+// next/font makes, so they don't re-wrap when the font arrives (see globals.css).
+const ARCHIVO = archivo.style.fontFamily.split(",")[0].trim();
+const ARCHIVO_WIDE = {
+  "--font-display-wide": `${ARCHIVO}, "Archivo Wide Fallback"`,
+  "--font-display-extra": `${ARCHIVO}, "Archivo Extra Fallback"`,
+};
+
 const DISPLAY_FONTS = {
   archivo: "var(--font-archivo)",
   bricolage: "var(--font-bricolage)",
@@ -81,6 +89,7 @@ export default async function RootLayout({ children, params }) {
   const { storeId } = await pageParams(params);
   const store = await getStorefront(storeId);
   const api = apiFor(storeId);
+  const displayFont = DISPLAY_FONTS[store.template.theme.font] ? store.template.theme.font : "archivo";
 
   return (
     <ClerkProvider>
@@ -91,7 +100,7 @@ export default async function RootLayout({ children, params }) {
         data-corners={store.template.theme.corners}
         // Which shop this page is for: the bag is saved per shop (lib/cart-storage.js).
         data-store={storeId}
-        style={{ ...themeVars(store.template), "--font-display": DISPLAY_FONTS[store.template.theme.font] ?? DISPLAY_FONTS.archivo }}
+        style={{ ...themeVars(store.template), "--font-display": DISPLAY_FONTS[displayFont], ...(displayFont === "archivo" ? ARCHIVO_WIDE : {}) }}
       >
         <body className="flex min-h-full flex-col font-sans">
           <a
