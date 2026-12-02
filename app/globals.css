@@ -2,6 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Stand-ins for Archivo's wide headings (.width-wide, .width-extra) while the web font loads.
+ * Archivo at wdth 112 / 125 and weight 900 runs 1.212x / 1.337x as wide as Arial Bold, so
+ * these scale a local bold sans by that much: lines wrap the same way before and after the
+ * font arrives, and the page doesn't jump (the hero headline wrapped 1 -> 2 lines). Arial,
+ * Helvetica and Roboto have the same average width, so one figure covers Windows, Apple and
+ * Android. Line height is unitless, so the scaled glyphs don't change line boxes.
+ */
+@font-face {
+  font-family: "Archivo Wide Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"), local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 100 900;
+  size-adjust: 121.2%;
+}
+
+@font-face {
+  font-family: "Archivo Extra Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"), local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 100 900;
+  size-adjust: 133.7%;
+}
+
 @layer base {
   /* Only the root is viewport height. A fixed-height body would end the sticky
      navbar's run after one screen, so it would scroll away mid-page. */

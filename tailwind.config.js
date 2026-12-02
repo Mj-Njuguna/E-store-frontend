@@ -44,9 +44,10 @@ module.exports = {
     // Archivo's width axis is the type personality: wide for display, normal for reading.
     plugin(({ addUtilities }) => {
       addUtilities({
-        // Wide type is display type: it also takes the template's display face.
-        ".width-wide": { fontVariationSettings: '"wdth" 112', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },
-        ".width-extra": { fontVariationSettings: '"wdth" 125', fontFamily: "var(--font-display, var(--font-archivo)), system-ui, sans-serif" },
+        // Wide type is display type: it also takes the template's display face. With Archivo, the
+        // layout sets --font-display-wide/-extra to Archivo plus a width-matched fallback (globals.css).
+        ".width-wide": { fontVariationSettings: '"wdth" 112', fontFamily: "var(--font-display-wide, var(--font-display, var(--font-archivo))), system-ui, sans-serif" },
+        ".width-extra": { fontVariationSettings: '"wdth" 125', fontFamily: "var(--font-display-extra, var(--font-display, var(--font-archivo))), system-ui, sans-serif" },
         ".tabular": { fontVariantNumeric: "tabular-nums" },
       });
     }),
