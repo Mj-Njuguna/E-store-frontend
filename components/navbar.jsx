@@ -2,6 +2,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { Package } from "lucide-react";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
@@ -12,7 +13,6 @@ import NavbarActions from "@/components/navbar-actions";
 import NavbarSaved from "@/components/navbar-saved";
 import SearchPanel from "@/components/search/search-panel";
 import useHideOnScroll from "@/hooks/use-hide-on-scroll";
-import usePagePath from "@/hooks/use-page-path";
 import { cn } from "@/lib/utils";
 
 const Navbar = ({ categories, brands, store }) => {
@@ -21,7 +21,6 @@ const Navbar = ({ categories, brands, store }) => {
   // Read in the browser, so the server-rendered page is the same for everyone (and cacheable).
   // (SignedIn/SignedOut would do the same but pull Clerk's whole component set into the bundle.)
   const { isLoaded, userId } = useAuth();
-  const onOrders = usePagePath().startsWith("/orders");
 
   return (
     <header
@@ -46,26 +45,20 @@ const Navbar = ({ categories, brands, store }) => {
               <SearchPanel categories={categories} store={store} />
             </div>
             {/* Filled once Clerk knows who this is. Until then the slot holds the Sign in button's width so
-                nothing shifts. On phones a signed-in shopper only gets the avatar, so the hold ends
-                once Clerk has loaded (otherwise it leaves a gap before the avatar). Desktop keeps its width. */}
-            <div className={cn("flex items-center justify-end gap-3 sm:min-w-[6.5rem]", !isLoaded && "min-w-[5.25rem]")}>
+                nothing shifts; from tablet width up it keeps that width, with the avatar centred in it. On
+                phones a signed-in shopper only gets the avatar, so the hold ends once Clerk has loaded
+                (otherwise it leaves a gap before the avatar). Orders is in the avatar's menu. */}
+            <div className={cn("flex items-center justify-center sm:min-w-[5.25rem]", !isLoaded && "min-w-[5.25rem]")}>
               {isLoaded && userId && (
-                <>
-                  <div className="flex h-11 items-center px-1.5">
-                    <UserButton afterSignOutUrl="/" />
-                  </div>
-                  {/* Styled like the shop links (Male, Female, Brand): grey, black on hover, underlined when here. */}
-                  <Link
-                    href="/orders"
-                    aria-current={onOrders ? "page" : undefined}
-                    className={cn(
-                      "hidden h-11 items-center px-1 text-[0.9375rem] font-semibold transition-colors sm:flex",
-                      onOrders ? "text-ink underline decoration-2 underline-offset-[6px]" : "text-graphite hover:text-ink"
-                    )}
-                  >
-                    Orders
-                  </Link>
-                </>
+                <div className="flex h-11 items-center px-1.5">
+                  <UserButton afterSignOutUrl="/">
+                    <UserButton.MenuItems>
+                      <UserButton.Link label="Your orders" labelIcon={<Package size={16} aria-hidden="true" />} href="/orders" />
+                      <UserButton.Action label="manageAccount" />
+                      <UserButton.Action label="signOut" />
+                    </UserButton.MenuItems>
+                  </UserButton>
+                </div>
               )}
               {isLoaded && !userId && (
                 <SignInButton mode="modal">
