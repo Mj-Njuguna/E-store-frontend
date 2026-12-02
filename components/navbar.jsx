@@ -12,6 +12,7 @@ import NavbarActions from "@/components/navbar-actions";
 import NavbarSaved from "@/components/navbar-saved";
 import SearchPanel from "@/components/search/search-panel";
 import useHideOnScroll from "@/hooks/use-hide-on-scroll";
+import usePagePath from "@/hooks/use-page-path";
 import { cn } from "@/lib/utils";
 
 const Navbar = ({ categories, brands, store }) => {
@@ -20,6 +21,7 @@ const Navbar = ({ categories, brands, store }) => {
   // Read in the browser, so the server-rendered page is the same for everyone (and cacheable).
   // (SignedIn/SignedOut would do the same but pull Clerk's whole component set into the bundle.)
   const { isLoaded, userId } = useAuth();
+  const onOrders = usePagePath().startsWith("/orders");
 
   return (
     <header
@@ -52,7 +54,15 @@ const Navbar = ({ categories, brands, store }) => {
                   <div className="flex h-11 items-center px-1.5">
                     <UserButton afterSignOutUrl="/" />
                   </div>
-                  <Link href="/orders" className="hidden h-11 items-center px-1 text-sm font-bold hover:underline hover:underline-offset-4 sm:flex">
+                  {/* Styled like the shop links (Male, Female, Brand): grey, black on hover, underlined when here. */}
+                  <Link
+                    href="/orders"
+                    aria-current={onOrders ? "page" : undefined}
+                    className={cn(
+                      "hidden h-11 items-center px-1 text-[0.9375rem] font-semibold transition-colors sm:flex",
+                      onOrders ? "text-ink underline decoration-2 underline-offset-[6px]" : "text-graphite hover:text-ink"
+                    )}
+                  >
                     Orders
                   </Link>
                 </>
