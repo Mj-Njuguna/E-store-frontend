@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Container from "@/components/ui/container";
 import NoResults from "@/components/ui/no-results";
-import useCart, { lineKeyOf, selectItemCount } from "@/hooks/use-cart";
+import useCart, { bagProductsUrl, lineKeyOf, selectItemCount } from "@/hooks/use-cart";
 
 import Summary from "./components/summary";
 import CartItem from "./components/cart-item";
@@ -43,7 +43,7 @@ const CartPage = () => {
   useEffect(() => {
     if (!isMounted || synced.current || items.length === 0) return;
     synced.current = true;
-    fetch(`${api()}/products`, { cache: "no-store" })
+    fetch(bagProductsUrl(api(), useCart.getState().items), { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((fresh) => {
         if (Array.isArray(fresh)) describeSync(syncPrices(fresh));

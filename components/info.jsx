@@ -7,6 +7,7 @@ import PropTypes from "prop-types";
 
 import ProductLabel from "@/components/ui/product-label";
 import Button from "@/components/ui/button";
+import SaveButton from "@/components/ui/save-button";
 import useCart from "@/hooks/use-cart";
 import { useSavedSize } from "@/hooks/use-my-size";
 import { euSize, formatKES, localSize } from "@/lib/format";
@@ -165,15 +166,27 @@ const Info = ({ data, className }) => {
       )}
 
       {unavailable ? (
-        <div className="mt-8 border border-ink bg-ink px-5 py-4 text-paper">
-          <p className="font-bold">This {w.item} is no longer available.</p>
-          <p className="mt-1 text-paper/70">{w.simple ? "It has sold out." : `Every ${w.shoe ? "size" : sizeNoun} has sold.`} Similar {w.items} from this {w.group} are below.</p>
-        </div>
+        <>
+          <div className="mt-8 border border-ink bg-ink px-5 py-4 text-paper">
+            <p className="font-bold">This {w.item} is no longer available.</p>
+            <p className="mt-1 text-paper/70">{w.simple ? "It has sold out." : `Every ${w.shoe ? "size" : sizeNoun} has sold.`} Similar {w.items} from this {w.group} are below.</p>
+          </div>
+          {/* Sold out, not removed: worth saving, the Saved page marks it when it's back. */}
+          {!product.isArchived && (
+            <>
+              <SaveButton product={product} shape="wide" className="mt-2" />
+              <p className="mt-2.5 text-sm text-graphite">Saved {w.items} are marked when they&apos;re back in stock.</p>
+            </>
+          )}
+        </>
       ) : (
         <>
-          <Button onClick={add} className="mt-6 hidden w-full sm:flex">
-            {addLabel}
-          </Button>
+          <div className="mt-6 hidden gap-2 sm:flex">
+            <Button onClick={add} className="min-w-0 flex-1">
+              {addLabel}
+            </Button>
+            <SaveButton product={product} shape="square" />
+          </div>
           <p className="mt-3 hidden text-sm text-graphite sm:block">
             Pay with M-Pesa at checkout. You confirm the payment on your phone with your PIN.
           </p>
@@ -182,7 +195,7 @@ const Info = ({ data, className }) => {
 
       {/* Phones: the action stays in reach while scrolling */}
       {!unavailable && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink bg-paper px-4 py-3 sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-ink bg-paper px-4 py-3 sm:hidden">
           <div className="min-w-0 flex-1">
             <p className="product-name truncate text-sm font-bold">{product.name}</p>
             <p className="tabular text-sm">
@@ -190,6 +203,7 @@ const Info = ({ data, className }) => {
               <span className="ml-2 text-graphite">{hidePicker ? "" : selected ? (w.shoe ? `EU ${euSize(selected.size)}` : nameOf(selected.size)) : `Choose a ${w.shoe ? "size" : sizeNoun}`}</span>
             </p>
           </div>
+          <SaveButton product={product} shape="bar" className="shrink-0" />
           <Button onClick={add} className="px-5 py-3">Add to bag</Button>
         </div>
       )}

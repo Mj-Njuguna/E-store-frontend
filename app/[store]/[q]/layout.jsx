@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import NavbarServer from "@/components/navbar-server";
 import Footer from "@/components/footer";
 import AuthCheck from "@/components/auth-check";
+import SavedSync from "@/components/saved-sync";
 import RouterFreshness from "@/components/router-freshness";
 import CartDrawer from "@/components/cart-drawer";
 import AnnouncementBar from "@/components/announcement-bar";
@@ -115,6 +116,7 @@ export default async function RootLayout({ children, params }) {
           {/* Everything below reads this shop's rules and API from context. */}
           <ShopSettings maxPerOrder={store.catalog.maxPerOrder} delivery={store.delivery} apiBase={api} template={store.template}>
             <AuthCheck />
+            <SavedSync />
             <RouterFreshness />
             <AnnouncementBar announcement={store.announcement} />
             <NavbarServer store={store} storeId={storeId} />

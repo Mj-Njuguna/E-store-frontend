@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { SignInButton } from "@clerk/nextjs";
-import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Heart, Search, X } from "lucide-react";
 import PropTypes from "prop-types";
 
 import StoreLogo from "@/components/store-logo";
 import { BRAND_FILTER_FROM, BrandPreview, BrandShape, sortBrands } from "@/components/brand-nav/brand-panel";
+import useSaved, { selectSavedCount } from "@/hooks/use-saved";
 import { useTemplate, useWords } from "@/hooks/use-template";
 import { GENDERS, genderPath } from "@/lib/gender";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ import { cn } from "@/lib/utils";
 const MobileMenuDialog = ({ open, onClose: close, brands, store, signedIn }) => {
   const w = useWords();
   const { audience } = useTemplate();
+  // Loaded on demand after the page is up, so the saved count is already known here.
+  const savedCount = useSaved(selectSavedCount);
   const pathname = usePathname();
   const current = brands.find((b) => pathname === `/category/${b.id}`)?.id ?? null;
   const [expanded, setExpanded] = useState(current);
@@ -131,6 +134,11 @@ const MobileMenuDialog = ({ open, onClose: close, brands, store, signedIn }) => 
         <div className="flex shrink-0 gap-3 border-t border-ink bg-concrete p-4">
           <Link href="/" onClick={close} className="flex h-11 flex-1 items-center justify-center border border-ink bg-paper text-sm font-bold">
             Shop by size
+          </Link>
+          <Link href="/saved" onClick={close} className="flex h-11 flex-1 items-center justify-center gap-1.5 border border-ink bg-paper text-sm font-bold">
+            <Heart size={16} aria-hidden="true" />
+            Saved
+            <span className="tabular font-normal text-graphite">{savedCount}</span>
           </Link>
           {signedIn ? (
             <Link href="/orders" onClick={close} className="flex h-11 flex-1 items-center justify-center border border-ink bg-paper text-sm font-bold">

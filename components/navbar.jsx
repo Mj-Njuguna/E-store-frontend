@@ -9,6 +9,7 @@ import BrandMenu from "@/components/brand-nav/brand-menu";
 import MobileMenu from "@/components/brand-nav/mobile-menu";
 import Container from "@/components/ui/container";
 import NavbarActions from "@/components/navbar-actions";
+import NavbarSaved from "@/components/navbar-saved";
 import SearchPanel from "@/components/search/search-panel";
 import useHideOnScroll from "@/hooks/use-hide-on-scroll";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,7 @@ const Navbar = ({ categories, brands, store }) => {
                 </SignInButton>
               )}
             </div>
+            <NavbarSaved />
             <NavbarActions />
           </div>
         </div>
