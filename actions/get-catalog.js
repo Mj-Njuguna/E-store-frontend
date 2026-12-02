@@ -18,7 +18,7 @@ const getCatalog = async (storeId, params = {}) => {
   );
 
   try {
-    const res = await fetch(url, catalogFetch);
+    const res = await fetch(url, catalogFetch());
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.items)) return data;

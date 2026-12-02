@@ -14,7 +14,7 @@ const getCategory = async (storeId, id) => {
   }
 
   try {
-    const res = await fetch(`${apiFor(storeId)}/categories/${id}`, catalogFetch);
+    const res = await fetch(`${apiFor(storeId)}/categories/${id}`, catalogFetch());
 
     if (!res.ok) {
       throw new Error(`Failed to fetch category: ${res.status}`);
