@@ -12,16 +12,21 @@ import { sentenceCase } from "@/lib/format";
 import { sizesInStock } from "@/lib/variants";
 import getStorefront from "@/actions/get-storefront";
 import { compareSizes, wordsOf } from "@/lib/templates";
+import { pageParams } from "@/lib/page-params";
 
 export const revalidate = 30;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 /**
  * @param {Object} props
  * @param {Promise<{ productId: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export async function generateMetadata({ params }) {
-  const { productId } = await params;
-  const [product, store] = await Promise.all([getProduct(productId), getStorefront()]);
+  const { storeId, productId } = await pageParams(params);
+  const [product, store] = await Promise.all([getProduct(storeId, productId), getStorefront(storeId)]);
   const w = wordsOf(store.template);
   if (!product) return { title: `${w.Item} not found` };
   const name = product.name.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -36,8 +41,8 @@ export async function generateMetadata({ params }) {
  * @param {Promise<{ productId: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export default async function ProductPage({ params }) {
-  const { productId } = await params;
-  const [product, store] = await Promise.all([getProduct(productId), getStorefront()]);
+  const { storeId, productId } = await pageParams(params);
+  const [product, store] = await Promise.all([getProduct(storeId, productId), getStorefront(storeId)]);
   const w = wordsOf(store.template);
 
   if (!product) {
@@ -45,7 +50,7 @@ export default async function ProductPage({ params }) {
   }
 
   // Five from the brand, so four remain after leaving out this one.
-  const sameBrand = product.category?.id ? await getCatalog({ category: product.category.id, limit: 5 }) : { items: [] };
+  const sameBrand = product.category?.id ? await getCatalog(storeId, { category: product.category.id, limit: 5 }) : { items: [] };
   const related = sameBrand.items.filter((p) => p.id !== product.id).slice(0, 4);
 
   return (

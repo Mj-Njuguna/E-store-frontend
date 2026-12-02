@@ -1,5 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
-
 import getCategories from "@/actions/get-categories";
 import getCatalog from "@/actions/get-catalog";
 import Navbar from "./navbar";
@@ -14,14 +12,15 @@ const brandsOf = (categories, catalog) => {
 };
 
 /**
- * Server component for the navbar
+ * Server component for the navbar: the shop's brands. Sign-in state is read in the
+ * browser (navbar.jsx), so the page stays the same for everyone and cacheable.
  */
-async function NavbarServer({ store }) {
+async function NavbarServer({ store, storeId }) {
   // One round trip: the brand counts don't need the category list first.
-  const [{ userId }, categories, catalog] = await Promise.all([auth(), getCategories(), getCatalog({ limit: 0 })]);
+  const [categories, catalog] = await Promise.all([getCategories(storeId), getCatalog(storeId, { limit: 0 })]);
   const brands = brandsOf(categories, catalog);
 
-  return <Navbar userId={userId} categories={categories} brands={brands} store={store} />;
+  return <Navbar categories={categories} brands={brands} store={store} />;
 }
 
 export default NavbarServer;

@@ -10,9 +10,10 @@ import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
 import ShopSettings from "@/providers/shop-settings";
 import getStorefront from "@/actions/get-storefront";
-import { apiBase, getStoreId } from "@/lib/tenant";
+import { apiFor } from "@/lib/tenant";
+import { pageParams } from "@/lib/page-params";
 import { themeVars } from "@/lib/templates";
-import "./globals.css";
+import "@/app/globals.css";
 
 // Variable Archivo with its width axis: wide for display, normal for reading.
 const archivo = Archivo({
@@ -43,8 +44,18 @@ const DISPLAY_FONTS = {
   unbounded: "var(--font-unbounded)",
 };
 
-export async function generateMetadata() {
-  const store = await getStorefront();
+// Pages render on first visit and are then cached (ISR); none are built ahead.
+export async function generateStaticParams() {
+  return [];
+}
+
+/**
+ * @param {Object} props
+ * @param {Promise<{ store: string }>} props.params URL parameters (a Promise in Next.js 15)
+ */
+export async function generateMetadata({ params }) {
+  const { storeId } = await pageParams(params);
+  const store = await getStorefront(storeId);
   return {
     title: {
       default: `${store.name} | ${store.template.meta.tagline}`,
@@ -56,8 +67,20 @@ export async function generateMetadata() {
   };
 }
 
-export default async function RootLayout({ children }) {
-  const [store, api, storeId] = await Promise.all([getStorefront(), apiBase(), getStoreId()]);
+/**
+ * The root layout. The middleware rewrites every visit to /<storeId>/<query>/<path>
+ * (see middleware.js and lib/route-query.js), so the shop comes from the URL and
+ * pages can be cached per shop. Nothing here may read headers, cookies or the
+ * sign-in on the server: that would make every page render per request again.
+ *
+ * @param {Object} props
+ * @param {React.ReactNode} props.children
+ * @param {Promise<{ store: string }>} props.params URL parameters (a Promise in Next.js 15)
+ */
+export default async function RootLayout({ children, params }) {
+  const { storeId } = await pageParams(params);
+  const store = await getStorefront(storeId);
+  const api = apiFor(storeId);
 
   return (
     <ClerkProvider>
@@ -83,7 +106,7 @@ export default async function RootLayout({ children }) {
           <ShopSettings maxPerOrder={store.catalog.maxPerOrder} delivery={store.delivery} apiBase={api} template={store.template}>
             <AuthCheck />
             <AnnouncementBar announcement={store.announcement} />
-            <NavbarServer store={store} />
+            <NavbarServer store={store} storeId={storeId} />
             <main id="main" className="flex-1">
               {children}
             </main>

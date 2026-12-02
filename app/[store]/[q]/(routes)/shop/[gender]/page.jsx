@@ -6,18 +6,23 @@ import NoResults from "@/components/ui/no-results";
 import getCatalog from "@/actions/get-catalog";
 import getStorefront from "@/actions/get-storefront";
 import { readCatalogParams } from "@/lib/catalog-params";
+import { pageParams, searchOf } from "@/lib/page-params";
 import { genderLabel, isShopGender } from "@/lib/gender";
 import { wordsOf } from "@/lib/templates";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 /**
  * @param {Object} props
  * @param {Promise<{ gender: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export async function generateMetadata({ params }) {
-  const { gender } = await params;
-  const store = await getStorefront();
+  const { storeId, gender } = await pageParams(params);
+  const store = await getStorefront(storeId);
   return { title: isShopGender(gender) ? `${genderLabel(gender)} ${store.template.name.toLowerCase()}` : "Shop" };
 }
 
@@ -25,23 +30,22 @@ export async function generateMetadata({ params }) {
  * Male, Female or Kids: every brand, with brand as a filter. Unisex pairs
  * are listed under Male and Female.
  * @param {Object} props
- * @param {Promise<{ gender: string }>} props.params URL parameters (a Promise in Next.js 15)
- * @param {Promise<Record<string, string>>} props.searchParams Query parameters (a Promise in Next.js 15)
+ * @param {Promise<{ store: string, q: string, gender: string }>} props.params URL parameters (a Promise in Next.js 15); q carries the filters
  */
-export default async function GenderPage({ params, searchParams }) {
-  const { gender } = await params;
-  const store = await getStorefront();
+export default async function GenderPage({ params }) {
+  const { storeId, q, gender } = await pageParams(params);
+  const store = await getStorefront(storeId);
   // Shops without a Male / Female / Kids menu (General) have no gender pages.
   if (!isShopGender(gender) || !store.template.audience) {
     notFound();
   }
   const w = wordsOf(store.template);
-  const { current, query } = readCatalogParams((await searchParams) ?? {}, store);
+  const { current, query } = readCatalogParams(searchOf(q), store);
   // The gender comes from the path, not a filter.
   delete current.gender;
   const [catalog, genderOnly] = await Promise.all([
-    getCatalog({ ...query, gender }),
-    getCatalog({ gender, limit: 0 }),
+    getCatalog(storeId, { ...query, gender }),
+    getCatalog(storeId, { gender, limit: 0 }),
   ]);
 
   return (

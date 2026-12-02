@@ -5,6 +5,10 @@ import OrderDetail from "./components/order-detail";
 
 export const metadata = { title: "Your order", robots: { index: false } };
 
+export async function generateStaticParams() {
+  return [];
+}
+
 /**
  * @param {Object} props
  * @param {Promise<{ orderId: string }>} props.params URL parameters (a Promise in Next.js 15)

@@ -6,16 +6,21 @@ import getPolicy from "@/actions/get-policy";
 import getStorefront from "@/actions/get-storefront";
 import LightMarkdown from "@/lib/light-markdown";
 import { cn } from "@/lib/utils";
+import { pageParams } from "@/lib/page-params";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 /**
  * @param {Object} props
  * @param {Promise<{ slug: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const policy = await getPolicy(slug);
+  const { storeId, slug } = await pageParams(params);
+  const policy = await getPolicy(storeId, slug);
   return { title: policy ? policy.title : "Help" };
 }
 
@@ -29,8 +34,8 @@ const updated = (iso) =>
  * @param {Promise<{ slug: string }>} props.params URL parameters (a Promise in Next.js 15)
  */
 export default async function PolicyPage({ params }) {
-  const { slug } = await params;
-  const [store, policy] = await Promise.all([getStorefront(), getPolicy(slug)]);
+  const { storeId, slug } = await pageParams(params);
+  const [store, policy] = await Promise.all([getStorefront(storeId), getPolicy(storeId, slug)]);
   if (!policy) notFound();
   const date = updated(policy.updatedAt);
   const whatsapp = store.contact?.whatsapp;

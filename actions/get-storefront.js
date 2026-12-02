@@ -3,7 +3,7 @@
  * Falls back to defaults if the backend is unreachable or predates /storefront.
  */
 import { normalizeLogo } from "@/lib/logo";
-import { apiBase } from "@/lib/tenant";
+import { apiFor } from "@/lib/tenant";
 import { FALLBACK_TEMPLATE, normalizeTemplate } from "@/lib/templates";
 
 
@@ -29,9 +29,10 @@ export const DEFAULT_STOREFRONT = {
 /** The hero when the owner hasn't written one: the template's. */
 export const heroDefaults = (template) => ({ title: template.home.heroTitle, text: template.home.heroText });
 
-const getStorefront = async () => {
+/** @param {string} storeId The shop (from params.store) */
+const getStorefront = async (storeId) => {
   try {
-    const res = await fetch(`${await apiBase()}/storefront`, { next: { revalidate: 60, tags: ["storefront"] } });
+    const res = await fetch(`${apiFor(storeId)}/storefront`, { next: { revalidate: 60, tags: ["storefront"] } });
     if (!res.ok) return DEFAULT_STOREFRONT;
     const data = await res.json();
     const name = data.name || DEFAULT_STOREFRONT.name;
