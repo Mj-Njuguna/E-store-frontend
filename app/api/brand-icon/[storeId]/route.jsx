@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 
-import getStorefront from "@/actions/get-storefront";
-import { pageParams } from "@/lib/page-params";
+import getStorefront, { DEFAULT_STOREFRONT } from "@/actions/get-storefront";
+import { iconLetters } from "@/lib/brand-icon";
+import { isStoreId } from "@/lib/tenant";
 
 export const revalidate = 300;
 
@@ -33,14 +34,23 @@ const loadFont = async (text) => {
  * Browser-tab icon drawn from the shop's logo when the owner hasn't uploaded one:
  * box label -> letter in a ruled box with a strip in the shop's accent;
  * monogram -> its letters with an accent corner; otherwise a letter with an accent square.
+ *
+ * GET /api/brand-icon/<storeId>?v=<key>. Addressed by store id (not the visitor's
+ * host) so the admin can show the same icon; `v` (lib/brand-icon.js) changes with
+ * the logo, so browsers never keep an old one. The storefront tag refreshes it
+ * when the owner saves.
  */
 export async function GET(_req, { params }) {
-  const { storeId } = await pageParams(params);
+  const { storeId } = await params;
+  if (!isStoreId(storeId)) return new Response("Not found", { status: 404 });
   const store = await getStorefront(storeId);
+  // Backend unreachable or no such shop: fail rather than cache a stand-in icon.
+  // On a timed refresh Next then keeps serving the last good one.
+  if (store === DEFAULT_STOREFRONT) throw new Error(`No storefront for ${storeId}`);
   const { logo } = store;
   // The shop's accent (Theme page), as on the logo itself.
   const BOX = store.template.theme.colors.accent;
-  const letters = (logo.style === "monogram" ? logo.monogram : store.name.trim()[0] ?? "E").toUpperCase();
+  const letters = iconLetters(store);
   const font = await loadFont(letters);
   const fontFamily = font ? "Archivo" : "sans-serif";
   const fontSize = letters.length > 2 ? 22 : letters.length === 2 ? 27 : 34;
@@ -68,5 +78,8 @@ export async function GET(_req, { params }) {
     width: SIZE,
     height: SIZE,
     fonts: font ? [{ name: "Archivo", data: font, weight: 900, style: "normal" }] : undefined,
+    // Not ImageResponse's default (immutable for a year): a day at most, in case
+    // the address is ever reused for a changed icon.
+    headers: { "Cache-Control": "public, max-age=86400" },
   });
 }

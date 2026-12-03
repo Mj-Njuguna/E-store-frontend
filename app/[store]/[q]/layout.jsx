@@ -12,6 +12,7 @@ import ToastProvider from "@/providers/toast-provider";
 import StoreHydrator from "@/providers/store-hydrator";
 import ShopSettings from "@/providers/shop-settings";
 import getStorefront from "@/actions/get-storefront";
+import { tabIconUrl } from "@/lib/brand-icon";
 import { apiFor } from "@/lib/tenant";
 import { pageParams } from "@/lib/page-params";
 import { themeVars } from "@/lib/templates";
@@ -73,7 +74,7 @@ export async function generateMetadata({ params }) {
     },
     description: store.template.meta.description,
     // Uploaded icon, else one cut from the uploaded symbol, else drawn from the logo style.
-    icons: { icon: store.faviconUrl || store.logo.iconUrl || "/brand-icon" },
+    icons: { icon: tabIconUrl(storeId, store) },
   };
 }
 
