@@ -15,12 +15,19 @@ const SEMI_WIDE = { fontVariationSettings: '"wdth" 112' };
  * Every dimension is in em, so `base` (px) times the owner's size choice scales the whole mark.
  * tone: "light" on the concrete header, "dark" on the black footer.
  * compact: below the sm breakpoint, marks with a symbol drop the name to save room.
+ * fluid: the mark shrinks on narrow phones (down to 62% at 360px, full size from about 414px)
+ * so the header's icons leave room for the whole name; long names still truncate.
  */
-const StoreLogo = ({ store, tone = "light", base = 20, compact = false, priority = false, className }) => {
+/** A px size, or with `fluid` a size that follows the screen width between 62% and 100% of it. */
+const fontSizeOf = (px, fluid) =>
+  fluid ? `clamp(${(px * 0.62).toFixed(2)}px, calc(${(px / 144).toFixed(4)} * 100vw - ${(px * 1.875).toFixed(2)}px), ${px}px)` : px;
+
+const StoreLogo = ({ store, tone = "light", base = 20, compact = false, fluid = false, priority = false, className }) => {
   const { name, logo } = store;
   const dark = tone === "dark";
   const ink = dark ? "#FFFFFF" : "#000000";
-  const style = { fontSize: base * (LOGO_SCALE[logo.size] ?? 1), color: ink };
+  const size = base * (LOGO_SCALE[logo.size] ?? 1);
+  const style = { fontSize: fontSizeOf(size, fluid), color: ink };
 
   const nameText = (
     <span style={SEMI_WIDE} className={cn("truncate font-extrabold leading-none tracking-tight", compact && "hidden sm:inline")}>
@@ -76,7 +83,7 @@ const StoreLogo = ({ store, tone = "light", base = 20, compact = false, priority
   if (logo.style === "wordmark") {
     return (
       <span
-        style={{ ...style, ...WIDE, fontSize: style.fontSize * 1.2 }}
+        style={{ ...style, ...WIDE, fontSize: fontSizeOf(size * 1.2, fluid) }}
         className={cn("inline-flex min-w-0 items-baseline gap-[0.18em] font-black leading-none tracking-[-0.02em]", className)}
       >
         <span className="truncate">{name}</span>
@@ -114,6 +121,7 @@ StoreLogo.propTypes = {
   tone: PropTypes.oneOf(["light", "dark"]),
   base: PropTypes.number,
   compact: PropTypes.bool,
+  fluid: PropTypes.bool,
   priority: PropTypes.bool,
   className: PropTypes.string,
 };
